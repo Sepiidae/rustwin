@@ -46,4 +46,12 @@ commit "Update thing";                  expect "2.0.0 major v1.4.2" auto "non-co
 
 repo 1.0.0; git tag v1.0.0; commit "Tweak spacing"
 expect "1.0.1 patch v1.0.0" auto "non-conventional commit -> patch"
+
+# Older commits count too, not just the newest (v0.1.1 shipped as a patch
+# because only the newest subject was parsed correctly).
+repo 0.1.0; git tag v0.1.0
+commit "feat(release): installer"; commit "docs: manual"; commit "ci: fix notes"
+expect "0.2.0 minor v0.1.0" auto "feat followed by docs/ci -> minor"
+commit "feat!: new settings"; commit "chore: tidy"
+expect "1.0.0 major v0.1.0" auto "breaking change before newer commits -> major"
 exit $fail

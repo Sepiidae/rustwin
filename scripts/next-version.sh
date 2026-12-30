@@ -32,6 +32,9 @@ if [[ "$force" != auto ]]; then
 else
   # Subjects and bodies, one record per commit, NUL separated.
   while IFS= read -r -d '' msg; do
+    # git separates records with a newline, so every message after the
+    # first starts with one: strip leading newlines before taking the subject.
+    msg="${msg#"${msg%%[!$'\n']*}"}"
     subject=${msg%%$'\n'*}
     if [[ "$subject" =~ ^[a-z]+(\([^\)]*\))?!: ]] || grep -q '^BREAKING[ -]CHANGE:' <<<"$msg"; then
       bump=major; break
