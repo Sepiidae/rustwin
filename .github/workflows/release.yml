@@ -139,7 +139,10 @@ jobs:
           dir="rustwin-${{ needs.tag.outputs.tag }}-${{ matrix.name }}"
           mkdir "$dir"
           ext=""; [[ "${{ matrix.target }}" == *windows* ]] && ext=".exe"
-          cp "target/${{ matrix.target }}/release/startmenu$ext" README.md "$dir/"
+          for bin in startmenu explorer; do
+            cp "target/${{ matrix.target }}/release/$bin$ext" "$dir/"
+          done
+          cp README.md LICENSE "$dir/"
           if [[ "$ext" == ".exe" ]]; then 7z a "$dir.zip" "$dir" >/dev/null; else zip -qr "$dir.zip" "$dir"; fi
       - uses: actions/upload-artifact@v4
         with:
