@@ -73,9 +73,19 @@ mod tests {
         assert!(name.is_some_and(|n| !n.is_empty()));
     }
 
+    // Which apps are registered depends on the machine (CI's Windows Server
+    // image has no .txt handler), so only assert what holds everywhere.
     #[cfg(windows)]
     #[test]
-    fn txt_has_a_default_app() {
-        assert!(super::default_app_name(std::path::Path::new("x.txt")).is_some());
+    fn lookup_is_safe_on_any_machine() {
+        let unknown = std::path::Path::new("x.rustwin-no-such-extension");
+        assert_eq!(super::default_app_name(unknown), None);
+        assert_eq!(
+            super::default_app_name(std::path::Path::new("no-extension")),
+            None
+        );
+        if let Some(name) = super::default_app_name(std::path::Path::new("x.txt")) {
+            assert!(!name.is_empty());
+        }
     }
 }
