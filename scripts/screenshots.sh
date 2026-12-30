@@ -116,6 +116,7 @@ shot start-menu.png        RUSTWIN_SCREENSHOT="$out/start-menu.png" "$bin/startm
 shot start-menu-search.png RUSTWIN_SCREENSHOT="$out/start-menu-search.png" RUSTWIN_QUERY=cal "$bin/startmenu"
 shot start-menu-folders.png RUSTWIN_SCREENSHOT="$out/start-menu-folders.png" RUSTWIN_ALL_PROGRAMS=Utilities \
                            RUSTWIN_APP_DIRS=/System/Applications "$bin/startmenu"
+shot start-menu-shutdown.png RUSTWIN_SCREENSHOT="$out/start-menu-shutdown.png" RUSTWIN_CONFIRM_SHUTDOWN=1 "$bin/startmenu"
 shot start-button.png      RUSTWIN_SCREENSHOT_BUTTON="$out/start-button.png" "$bin/startmenu"
 shot explorer-details.png  RUSTWIN_SCREENSHOT="$out/explorer-details.png" RUSTWIN_SELECT="Project plan.txt" \
                            "$bin/explorer" "$docs"

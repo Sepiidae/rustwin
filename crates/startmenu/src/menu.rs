@@ -41,6 +41,8 @@ pub struct Menu {
     pub quit_requested: bool,
     /// Keep the menu open even when it loses focus (screenshot mode).
     pub sticky: bool,
+    /// "Shut down…" was clicked: asking for confirmation before shutting down.
+    pub confirm_shutdown: bool,
     error: Option<String>,
 }
 
@@ -116,6 +118,7 @@ impl Menu {
             close_requested: false,
             closed_by_blur: false,
             sticky: false,
+            confirm_shutdown: false,
             quit_requested: false,
             error: None,
         }
@@ -128,6 +131,7 @@ impl Menu {
         self.selected = 0;
         self.all_programs = false;
         self.open_folders.clear();
+        self.confirm_shutdown = false;
         self.was_focused = false;
         self.close_requested = false;
         self.closed_by_blur = false;
@@ -272,6 +276,14 @@ impl Menu {
             if pos.is_none() {
                 self.selected = first;
             }
+        }
+        if self.confirm_shutdown {
+            // While asking, Esc only cancels the question and nothing else
+            // reacts to Enter, so a stray key can't shut the computer down.
+            if esc {
+                self.confirm_shutdown = false;
+            }
+            return;
         }
         match rows.get(self.selected) {
             Some(Row::App { app, .. }) if enter => {
@@ -527,16 +539,61 @@ impl Menu {
         }
 
         ui.with_layout(Layout::bottom_up(Align::Max), |ui| {
-            let btn = egui::Button::new(RichText::new("Shut down").color(theme::RIGHT_TEXT))
-                .fill(theme::SHUTDOWN)
-                .min_size(Vec2::new(96.0, 28.0));
-            if ui
-                .add(btn)
-                .on_hover_text("Shut down the computer")
+            let button = |text: &str, fill: Color32| {
+                egui::Button::new(RichText::new(text).color(theme::RIGHT_TEXT))
+                    .fill(fill)
+                    .min_size(Vec2::new(96.0, 28.0))
+            };
+            if self.confirm_shutdown {
+                // Ask first: shutting down closes every app. Stacked to fit the
+                // narrow column (this layout runs bottom-up).
+                let full = Vec2::new(ui.available_width(), 28.0);
+                // Full-width buttons with centred labels.
+                let wide = |ui: &mut egui::Ui, b: egui::Button<'_>| {
+                    ui.allocate_ui_with_layout(
+                        full,
+                        Layout::centered_and_justified(egui::Direction::LeftToRight),
+                        |ui| ui.add(b),
+                    )
+                    .inner
+                };
+                if wide(ui, button("Cancel", theme::SHUTDOWN)).clicked() {
+                    self.confirm_shutdown = false;
+                }
+                ui.add_space(4.0);
+                if wide(ui, button("Shut down", theme::DANGER))
+                    .on_hover_text("Close all apps and turn off the computer")
+                    .clicked()
+                {
+                    self.confirm_shutdown = false;
+                    match launch::shutdown() {
+                        Ok(()) => self.close_requested = true,
+                        Err(e) => self.error = Some(format!("Couldn't shut down: {e}")),
+                    }
+                }
+                ui.add_space(6.0);
+                ui.add(
+                    egui::Label::new(
+                        RichText::new("Unsaved work in open apps may be lost.")
+                            .color(theme::RIGHT_TEXT)
+                            .size(12.0),
+                    )
+                    .wrap(),
+                );
+                ui.add(
+                    egui::Label::new(
+                        RichText::new("Shut down the computer?")
+                            .color(theme::RIGHT_TEXT)
+                            .strong(),
+                    )
+                    .wrap(),
+                );
+            } else if ui
+                .add(button("Shut down…", theme::SHUTDOWN))
+                .on_hover_text("Shut down the computer (asks first)")
                 .clicked()
-                && let Err(e) = launch::shutdown()
             {
-                self.error = Some(format!("Couldn't shut down: {e}"));
+                self.confirm_shutdown = true;
             }
             ui.add_space(4.0);
             // Fixed-height row so it doesn't swallow the remaining space.

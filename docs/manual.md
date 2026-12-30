@@ -103,8 +103,14 @@ change the next time it opens.
 ![All Programs with the Utilities folder open](screenshots/start-menu-folders.png)
 
 The right side opens your Documents, Pictures, Music, Downloads and home
-folders, Applications (macOS) and System Settings / Control Panel. **Shut down**
-asks the system to shut down, and **Quit** closes the start menu.
+folders, Applications (macOS) and System Settings / Control Panel. **Quit**
+closes the start menu.
+
+**Shut down…** asks first, since shutting down closes every app. Click **Shut
+down** to confirm, or **Cancel**, **Esc** or a click outside the menu to keep
+working. Enter never confirms, so a stray key press can't turn the computer off.
+
+<img src="screenshots/start-menu-shutdown.png" alt="The shutdown confirmation" width="300">
 
 ---
 

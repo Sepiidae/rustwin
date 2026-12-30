@@ -125,6 +125,10 @@ impl Shell {
             if let Ok(q) = std::env::var("RUSTWIN_QUERY") {
                 shell.menu.set_query(q);
             }
+            // RUSTWIN_CONFIRM_SHUTDOWN=1 shows the shutdown question.
+            if std::env::var_os("RUSTWIN_CONFIRM_SHUTDOWN").is_some() {
+                shell.menu.confirm_shutdown = true;
+            }
             // RUSTWIN_ALL_PROGRAMS=<folder> shows All Programs with it open.
             if let Ok(f) = std::env::var("RUSTWIN_ALL_PROGRAMS") {
                 shell.menu.show_all_programs(&f);
