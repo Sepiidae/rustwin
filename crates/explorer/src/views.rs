@@ -132,6 +132,12 @@ impl Explorer {
             self.actions.push(Action::CopyPath);
             ui.close();
         }
+        ui.separator();
+        if ui.button("Properties").clicked() {
+            self.actions
+                .push(Action::Properties(vec![self.dir.clone()]));
+            ui.close();
+        }
     }
 
     // ----- Details ----------------------------------------------------------

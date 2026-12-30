@@ -11,6 +11,7 @@ mod listing;
 mod ops;
 mod places;
 mod preview;
+mod properties;
 mod theme;
 mod views;
 

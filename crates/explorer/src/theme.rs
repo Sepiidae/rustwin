@@ -7,6 +7,8 @@ pub const NAV_BG: Color32 = Color32::from_rgb(241, 245, 251);
 pub const BAR_BOTTOM: Color32 = Color32::from_rgb(223, 233, 245);
 pub const MUTED: Color32 = Color32::from_rgb(110, 110, 120);
 pub const HEADER_TEXT: Color32 = Color32::from_rgb(76, 96, 122);
+pub const CHEVRON: Color32 = Color32::from_rgb(90, 90, 100);
+pub const CHEVRON_HOT: Color32 = Color32::from_rgb(28, 151, 234);
 pub const DROP: Color32 = Color32::from_rgb(120, 180, 240);
 
 pub fn apply(ctx: &egui::Context) {

@@ -10,8 +10,13 @@ pub struct DevShot {
 
 impl DevShot {
     pub fn from_env() -> Self {
+        Self::from_var("RUSTWIN_SCREENSHOT")
+    }
+
+    /// Like `from_env`, but reading another variable (to capture a secondary window).
+    pub fn from_var(name: &str) -> Self {
         Self {
-            path: std::env::var_os("RUSTWIN_SCREENSHOT").map(PathBuf::from),
+            path: std::env::var_os(name).map(PathBuf::from),
             frames: 0,
         }
     }

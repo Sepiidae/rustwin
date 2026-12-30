@@ -4,6 +4,7 @@
 pub mod apps;
 pub mod copy;
 pub mod filekind;
+pub mod fsinfo;
 pub mod launch;
 pub mod search;
 pub mod store;

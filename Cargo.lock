@@ -1073,6 +1073,7 @@ dependencies = [
  "chrono",
  "dirs",
  "eframe",
+ "image",
  "notify",
  "serde",
  "serde_json",

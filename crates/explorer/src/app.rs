@@ -126,6 +126,8 @@ pub enum Action {
     SetView(View),
     ToggleHidden,
     TogglePreview,
+    /// Open a Properties window for these paths.
+    Properties(Vec<PathBuf>),
 }
 
 pub struct Rename {
@@ -173,6 +175,8 @@ pub struct Explorer {
     pub grid_columns: usize,
     pub preview: crate::preview::Preview,
     devshot: shell_ui::devshot::DevShot,
+    props: Vec<crate::properties::Properties>,
+    next_props_id: u64,
 }
 
 impl Explorer {
@@ -215,7 +219,13 @@ impl Explorer {
             grid_columns: 1,
             preview: Default::default(),
             devshot: shell_ui::devshot::DevShot::from_env(),
+            props: Vec::new(),
+            next_props_id: 0,
         };
+        // Dev aid: RUSTWIN_PROPERTIES=<path> opens its Properties window at start.
+        if let Some(p) = std::env::var_os("RUSTWIN_PROPERTIES") {
+            s.actions.push(Action::Properties(vec![PathBuf::from(p)]));
+        }
         s.loader.load(&start);
         s.loader.watch(&start);
         s
@@ -588,6 +598,19 @@ impl Explorer {
                 self.settings.show_preview = !self.settings.show_preview;
                 self.save_settings();
             }
+            Action::Properties(paths) => {
+                let paths = if paths.is_empty() {
+                    vec![self.dir.clone()]
+                } else {
+                    paths
+                };
+                self.next_props_id += 1;
+                self.props.push(crate::properties::Properties::new(
+                    self.next_props_id,
+                    paths,
+                    ctx,
+                ));
+            }
         }
     }
 
@@ -621,6 +644,12 @@ impl Explorer {
                         Key::N if cmd => self.actions.push(Action::OpenNewWindow(self.dir.clone())),
                         Key::L if cmd => self.address_edit = Some(self.dir.display().to_string()),
                         _ if typing => {}
+                        Key::Enter if modifiers.alt && !cfg!(target_os = "macos") => {
+                            self.actions.push(Action::Properties(self.selected_paths()))
+                        }
+                        Key::I if cmd && cfg!(target_os = "macos") => {
+                            self.actions.push(Action::Properties(self.selected_paths()))
+                        }
                         Key::Enter if self.renaming.is_none() => {
                             for p in self.selected_paths().into_iter().take(16) {
                                 self.actions.push(Action::Open(p));
@@ -753,6 +782,14 @@ impl eframe::App for Explorer {
 
         self.layout(ui);
         self.jobs.ui(&ctx);
+        let mut props_changed = false;
+        for p in &mut self.props {
+            props_changed |= p.ui(&ctx, &mut self.textures);
+        }
+        self.props.retain(|p| p.open);
+        if props_changed {
+            self.reload();
+        }
         self.devshot.tick(&ctx);
 
         let was_active = self.jobs.any_active();

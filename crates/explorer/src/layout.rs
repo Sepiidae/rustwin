@@ -226,6 +226,18 @@ impl Explorer {
                 }
                 ui.separator();
                 if ui
+                    .add(egui::Button::new("Properties").shortcut_text(
+                        if cfg!(target_os = "macos") {
+                            "⌘I"
+                        } else {
+                            "Alt+Enter"
+                        },
+                    ))
+                    .clicked()
+                {
+                    self.actions.push(Action::Properties(self.selected_paths()));
+                }
+                if ui
                     .add(egui::Button::new("Copy path").shortcut_text(shortcut("Alt+C")))
                     .clicked()
                 {
@@ -326,17 +338,19 @@ impl Explorer {
         } else if resp.hovered() {
             p.rect_filled(rect, 3.0, theme::HOVER);
         }
-        let indent = rect.left() + depth as f32 * 12.0;
+        let indent = rect.left() + depth as f32 * 16.0;
         let arrow_rect = egui::Rect::from_min_size(
-            egui::pos2(indent - 12.0, rect.top()),
-            Vec2::new(12.0, rect.height()),
+            egui::pos2(indent - 16.0, rect.top()),
+            Vec2::new(16.0, rect.height()),
         );
-        p.text(
+        let arrow_hot = ui
+            .input(|i| i.pointer.hover_pos())
+            .is_some_and(|pos| arrow_rect.expand(2.0).contains(pos));
+        paint_chevron(
+            p,
             arrow_rect.center(),
-            egui::Align2::CENTER_CENTER,
-            if expanded { "▾" } else { "▸" },
-            egui::FontId::proportional(10.0),
-            theme::MUTED,
+            expanded,
+            arrow_hot || resp.hovered(),
         );
         let icon = egui::Rect::from_min_size(
             egui::pos2(indent + 2.0, rect.center().y - 8.0),
@@ -364,6 +378,11 @@ impl Explorer {
         resp.context_menu(|ui| {
             if ui.button("Open in new window").clicked() {
                 self.actions.push(Action::OpenNewWindow(path.to_path_buf()));
+                ui.close();
+            }
+            if ui.button("Properties").clicked() {
+                self.actions
+                    .push(Action::Properties(vec![path.to_path_buf()]));
                 ui.close();
             }
         });
@@ -411,6 +430,36 @@ impl Explorer {
                     .request_repaint_after(std::time::Duration::from_millis(500));
             }
         });
+    }
+}
+
+/// Windows 7–style tree chevron: hollow ▷ when collapsed, filled ◢ when
+/// expanded; blue while the row is hovered.
+fn paint_chevron(p: &egui::Painter, c: egui::Pos2, expanded: bool, hot: bool) {
+    let color = if hot {
+        theme::CHEVRON_HOT
+    } else {
+        theme::CHEVRON
+    };
+    let s = 4.5; // half-size: a 9 px triangle
+    if expanded {
+        let pts = vec![
+            egui::pos2(c.x + s, c.y - s),
+            egui::pos2(c.x + s, c.y + s),
+            egui::pos2(c.x - s, c.y + s),
+        ];
+        p.add(egui::Shape::convex_polygon(
+            pts,
+            color,
+            egui::Stroke::new(1.0, color),
+        ));
+    } else {
+        let pts = vec![
+            egui::pos2(c.x - s * 0.6, c.y - s),
+            egui::pos2(c.x + s * 0.8, c.y),
+            egui::pos2(c.x - s * 0.6, c.y + s),
+        ];
+        p.add(egui::Shape::closed_line(pts, egui::Stroke::new(1.4, color)));
     }
 }
 
