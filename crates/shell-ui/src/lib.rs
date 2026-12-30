@@ -1,0 +1,9 @@
+//! Shared drawing for the rustwin shell: file-type glyphs, real app/file
+//! icons from the OS, and an async texture cache for icons and thumbnails.
+
+pub mod devshot;
+pub mod icons;
+pub mod sysicon;
+pub mod textures;
+
+pub use textures::{Source, TextureCache};
