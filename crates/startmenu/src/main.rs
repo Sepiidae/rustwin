@@ -43,6 +43,7 @@ fn main() -> eframe::Result {
 
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
+            .with_icon(app_icon())
             .with_title("Start")
             .with_inner_size([button::SIZE, button::SIZE])
             .with_resizable(false)
@@ -124,6 +125,10 @@ impl Shell {
             if let Ok(q) = std::env::var("RUSTWIN_QUERY") {
                 shell.menu.set_query(q);
             }
+            // RUSTWIN_ALL_PROGRAMS=<folder> shows All Programs with it open.
+            if let Ok(f) = std::env::var("RUSTWIN_ALL_PROGRAMS") {
+                shell.menu.show_all_programs(&f);
+            }
         }
         shell
     }
@@ -201,7 +206,12 @@ impl Shell {
             return;
         }
         self.frames += 1;
-        if self.frames == 15 {
+        // RUSTWIN_SCREENSHOT_FRAMES waits longer, e.g. for icons to load.
+        let wait = std::env::var("RUSTWIN_SCREENSHOT_FRAMES")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(15);
+        if self.frames == wait {
             let path = path.clone();
             ctx.request_screenshot(move |img| {
                 let [w, h] = img.resolution();
@@ -315,4 +325,10 @@ impl eframe::App for Shell {
             }
         }
     }
+}
+
+/// The window icon (taskbar, Alt+Tab, Dock when not run from the .app).
+fn app_icon() -> std::sync::Arc<egui::IconData> {
+    let png = include_bytes!("../../../assets/icons/startmenu.png");
+    std::sync::Arc::new(eframe::icon_data::from_png_bytes(png).unwrap_or_default())
 }

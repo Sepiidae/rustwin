@@ -37,7 +37,8 @@ installed=()
 for spec in "${apps[@]}"; do
   IFS='|' read -r bin name id agent <<<"$spec"
   app="$payload/$name.app"
-  mkdir -p "$app/Contents/MacOS"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+  cp "$root/assets/icons/$bin.icns" "$app/Contents/Resources/$bin.icns"
 
   inputs=()
   for t in "${targets[@]}"; do inputs+=("$root/target/$t/release/$bin"); done
@@ -56,6 +57,7 @@ for spec in "${apps[@]}"; do
   <key>CFBundleDisplayName</key><string>$name</string>
   <key>CFBundleIdentifier</key><string>io.github.sepiidae.rustwin.$id</string>
   <key>CFBundleExecutable</key><string>$bin</string>
+  <key>CFBundleIconFile</key><string>$bin</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
