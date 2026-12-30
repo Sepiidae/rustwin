@@ -258,12 +258,12 @@ impl Properties {
         let measuring = totals.is_some_and(|t| !t.done);
         let location = self.paths[0]
             .parent()
-            .map(|p| p.display().to_string())
+            .map(shell_core::fsinfo::display_path)
             .unwrap_or_default();
         let all_same_parent = self
             .paths
             .iter()
-            .all(|p| p.parent().map(|x| x.display().to_string()) == Some(location.clone()));
+            .all(|p| p.parent().map(shell_core::fsinfo::display_path) == Some(location.clone()));
 
         egui::Grid::new(("props", self.id))
             .num_columns(2)

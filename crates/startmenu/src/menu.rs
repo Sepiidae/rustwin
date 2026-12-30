@@ -437,8 +437,8 @@ fn app_row(ui: &mut egui::Ui, app: &App, selected: bool) -> egui::Response {
         p.rect(
             rect,
             3.0,
-            theme::HOVER,
-            egui::Stroke::new(1.0, theme::HOVER_STROKE),
+            theme::hover(),
+            egui::Stroke::new(1.0, theme::hover_stroke()),
             egui::StrokeKind::Inside,
         );
     }

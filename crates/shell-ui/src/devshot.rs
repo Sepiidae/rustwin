@@ -29,8 +29,13 @@ impl DevShot {
     pub fn tick(&mut self, ctx: &egui::Context) {
         let Some(path) = &self.path else { return };
         self.frames += 1;
-        // Give background loads (listings, icons, thumbnails) time to land.
-        if self.frames == 40 {
+        // Give background loads (listings, icons, thumbnails) time to land;
+        // RUSTWIN_SCREENSHOT_FRAMES waits longer (frames are ~30 ms apart).
+        let wait = std::env::var("RUSTWIN_SCREENSHOT_FRAMES")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(40);
+        if self.frames == wait {
             let path = path.clone();
             ctx.request_screenshot(move |img| {
                 let [w, h] = img.resolution();

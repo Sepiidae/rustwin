@@ -9,6 +9,7 @@ use eframe::egui::{self, Align2, Color32, FontId, Rect, Sense, Stroke, Vec2, pos
 use shell_core::copy::format_bytes;
 use shell_core::filekind::Kind;
 use shell_ui::Source;
+use shell_ui::menu::{self, Menu};
 
 const ROW_H: f32 = 22.0;
 const DATE_W: f32 = 150.0;
@@ -60,7 +61,9 @@ impl Explorer {
             self.actions.push(Action::ClearSelection);
         }
         drop_target(&bg, &self.dir.clone(), &mut self.actions);
-        bg.context_menu(|ui| self.background_menu(ui));
+        if let Some(a) = menu::context_menu(&bg, || self.background_menu()) {
+            self.actions.push(a);
+        }
 
         if let Some(err) = &self.load_error {
             ui.centered_and_justified(|ui| {
@@ -89,55 +92,34 @@ impl Explorer {
         }
     }
 
-    fn background_menu(&mut self, ui: &mut egui::Ui) {
-        ui.menu_button("View", |ui| {
-            for v in View::ALL {
-                if ui.radio(self.settings.view == v, v.label()).clicked() {
-                    self.actions.push(Action::SetView(v));
-                    ui.close();
-                }
-            }
-        });
-        ui.menu_button("Sort by", |ui| {
-            for (label, by) in [
-                ("Name", SortByDef::Name),
-                ("Date modified", SortByDef::Modified),
-                ("Type", SortByDef::Type),
-                ("Size", SortByDef::Size),
-            ] {
-                if ui.radio(self.settings.sort_by == by, label).clicked() {
-                    self.actions.push(Action::Sort(by));
-                    ui.close();
-                }
-            }
-        });
-        if ui.button("Refresh").clicked() {
-            self.actions.push(Action::Refresh);
-            ui.close();
+    fn background_menu(&self) -> Menu<Action> {
+        let mut view = Menu::new();
+        for v in View::ALL {
+            view = view.check(v.label(), self.settings.view == v, Action::SetView(v));
         }
-        ui.separator();
-        if ui
-            .add_enabled(!self.clipboard.paths.is_empty(), egui::Button::new("Paste"))
-            .clicked()
-        {
-            self.actions.push(Action::Paste(self.dir.clone()));
-            ui.close();
+        let mut sort = Menu::new();
+        for (label, by) in [
+            ("Name", SortByDef::Name),
+            ("Date modified", SortByDef::Modified),
+            ("Type", SortByDef::Type),
+            ("Size", SortByDef::Size),
+        ] {
+            sort = sort.check(label, self.settings.sort_by == by, Action::Sort(by));
         }
-        if ui.button("New folder").clicked() {
-            self.actions.push(Action::NewFolder);
-            ui.close();
-        }
-        if ui.button("Copy path").clicked() {
-            self.actions.push(Action::ClearSelection);
-            self.actions.push(Action::CopyPath);
-            ui.close();
-        }
-        ui.separator();
-        if ui.button("Properties").clicked() {
-            self.actions
-                .push(Action::Properties(vec![self.dir.clone()]));
-            ui.close();
-        }
+        Menu::new()
+            .submenu("View", view)
+            .submenu("Sort by", sort)
+            .item("Refresh", Action::Refresh)
+            .separator()
+            .item_enabled(
+                "Paste",
+                !self.clipboard.paths.is_empty(),
+                Action::Paste(self.dir.clone()),
+            )
+            .item("New folder", Action::NewFolder)
+            .item("Copy path", Action::CopyFolderPath)
+            .separator()
+            .item("Properties", Action::Properties(vec![self.dir.clone()]))
     }
 
     // ----- Details ----------------------------------------------------------
@@ -157,7 +139,7 @@ impl Explorer {
             let r = Rect::from_min_size(pos2(x, hrect.top()), vec2(w, hrect.height()));
             let resp = ui.interact(r, ui.scope_id().with(label), Sense::click());
             if resp.hovered() {
-                ui.painter().rect_filled(r, 0.0, theme::HOVER);
+                ui.painter().rect_filled(r, 0.0, theme::hover());
             }
             let arrow = if self.settings.sort_by == by {
                 if self.settings.ascending {
@@ -402,16 +384,16 @@ impl Explorer {
             p.rect(
                 rect,
                 3.0,
-                theme::SELECT,
-                Stroke::new(1.0, theme::SELECT_STROKE),
+                theme::select(),
+                Stroke::new(1.0, theme::select_stroke()),
                 egui::StrokeKind::Inside,
             );
         } else if resp.hovered() {
             p.rect(
                 rect,
                 3.0,
-                theme::HOVER,
-                Stroke::new(1.0, theme::SELECT),
+                theme::hover(),
+                Stroke::new(1.0, theme::select()),
                 egui::StrokeKind::Inside,
             );
         }
@@ -419,7 +401,7 @@ impl Explorer {
             p.rect_stroke(
                 rect,
                 3.0,
-                Stroke::new(1.0, theme::SELECT_STROKE),
+                Stroke::new(1.0, theme::select_stroke()),
                 egui::StrokeKind::Inside,
             );
         }
@@ -463,7 +445,7 @@ impl Explorer {
                     r,
                     3.0,
                     Color32::from_rgba_unmultiplied(220, 235, 252, 235),
-                    Stroke::new(1.0, theme::SELECT_STROKE),
+                    Stroke::new(1.0, theme::select_stroke()),
                     egui::StrokeKind::Inside,
                 );
                 painter.text(
@@ -478,64 +460,54 @@ impl Explorer {
         if e.is_folder() {
             drop_target(&resp, &e.path, &mut self.actions);
         }
-        let e2 = e.clone();
-        resp.context_menu(|ui| self.item_menu(ui, &e2));
+        if let Some(a) = menu::context_menu(&resp, || self.item_menu(e)) {
+            self.actions.push(a);
+        }
         resp
     }
 
-    fn item_menu(&mut self, ui: &mut egui::Ui, e: &Entry) {
-        let multi = self.selected.len() > 1;
-        if ui.button(egui::RichText::new("Open").strong()).clicked() {
-            for p in self.selected_paths().into_iter().take(16) {
-                self.actions.push(Action::Open(p));
-            }
-            ui.close();
+    /// The right-click menu for `e`. Built before a right-click's selection
+    /// change is applied, so it works out the target items itself.
+    fn item_menu(&self, e: &Entry) -> Menu<Action> {
+        let paths = if self.selected.contains(&e.path) {
+            self.selected_paths()
+        } else {
+            vec![e.path.clone()]
+        };
+        let single = paths.len() == 1;
+        let mut m = Menu::new()
+            .default_item(
+                "Open",
+                Action::OpenAll(paths.iter().take(16).cloned().collect()),
+            )
+            .item_if(
+                e.is_folder() && single,
+                "Open in new window",
+                Action::OpenNewWindow(e.path.clone()),
+            )
+            .separator()
+            .item("Cut", Action::Cut)
+            .item("Copy", Action::Copy);
+        if e.is_folder() && single {
+            m = m.item_enabled(
+                "Paste into folder",
+                !self.clipboard.paths.is_empty(),
+                Action::Paste(e.path.clone()),
+            );
         }
-        if e.is_folder() && !multi && ui.button("Open in new window").clicked() {
-            self.actions.push(Action::OpenNewWindow(e.path.clone()));
-            ui.close();
-        }
-        ui.separator();
-        if ui.button("Cut").clicked() {
-            self.actions.push(Action::Cut);
-            ui.close();
-        }
-        if ui.button("Copy").clicked() {
-            self.actions.push(Action::Copy);
-            ui.close();
-        }
-        if e.is_folder()
-            && !multi
-            && ui
-                .add_enabled(
-                    !self.clipboard.paths.is_empty(),
-                    egui::Button::new("Paste into folder"),
-                )
-                .clicked()
-        {
-            self.actions.push(Action::Paste(e.path.clone()));
-            ui.close();
-        }
-        ui.separator();
-        if ui.button("Copy path").clicked() {
-            self.actions.push(Action::CopyPath);
-            ui.close();
-        }
-        if !multi && ui.button("Rename").clicked() {
-            self.actions.push(Action::BeginRename);
-            ui.close();
-        }
-        if ui
-            .button(if cfg!(windows) {
-                "Delete"
-            } else {
-                "Move to Trash"
-            })
-            .clicked()
-        {
-            self.actions.push(Action::Delete);
-            ui.close();
-        }
+        m.separator()
+            .item("Copy path", Action::CopyPath)
+            .item_if(single, "Rename", Action::BeginRename)
+            .item(
+                if cfg!(windows) {
+                    "Delete"
+                } else {
+                    "Move to Trash"
+                },
+                Action::Delete,
+            )
+            .separator()
+            .item("Properties", Action::Properties(paths))
     }
 
     /// Inline rename box; returns true if it drew one (caller skips the label).

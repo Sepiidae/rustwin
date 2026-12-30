@@ -49,6 +49,10 @@ pub fn groups() -> Vec<Group> {
 #[cfg(target_os = "macos")]
 fn volumes() -> Vec<(String, PathBuf)> {
     let mut v = vec![("Macintosh HD".to_string(), PathBuf::from("/"))];
+    // Documentation screenshots show only the boot disk.
+    if shell_ui::look::demo() {
+        return v;
+    }
     if let Ok(rd) = std::fs::read_dir("/Volumes") {
         for e in rd.flatten() {
             let p = e.path();
