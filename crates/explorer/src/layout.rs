@@ -132,15 +132,9 @@ impl Explorer {
             }
             return;
         }
-        // Breadcrumbs: Computer ▸ Users ▸ me ▸ Documents; click a crumb to go there.
-        let crumbs: Vec<(String, PathBuf)> = self
-            .dir
-            .ancestors()
-            .map(|p| (crumb_name(p), p.to_path_buf()))
-            .collect::<Vec<_>>()
-            .into_iter()
-            .rev()
-            .collect();
+        // Breadcrumbs: Home ▸ Documents (or Computer ▸ … outside home);
+        // click a crumb to go there.
+        let crumbs = crumbs(&self.dir, dirs::home_dir().as_deref());
         ui.spacing_mut().item_spacing.x = 0.0;
         for (i, (name, path)) in crumbs.iter().enumerate() {
             let resp = ui.add(
@@ -331,12 +325,12 @@ impl Explorer {
             p.rect(
                 rect,
                 3.0,
-                theme::SELECT,
-                egui::Stroke::new(1.0, theme::SELECT_STROKE),
+                theme::select(),
+                egui::Stroke::new(1.0, theme::select_stroke()),
                 egui::StrokeKind::Inside,
             );
         } else if resp.hovered() {
-            p.rect_filled(rect, 3.0, theme::HOVER);
+            p.rect_filled(rect, 3.0, theme::hover());
         }
         let indent = rect.left() + depth as f32 * 16.0;
         let arrow_rect = egui::Rect::from_min_size(
@@ -437,7 +431,7 @@ impl Explorer {
 /// expanded; blue while the row is hovered.
 fn paint_chevron(p: &egui::Painter, c: egui::Pos2, expanded: bool, hot: bool) {
     let color = if hot {
-        theme::CHEVRON_HOT
+        theme::chevron_hot()
     } else {
         theme::CHEVRON
     };
@@ -471,7 +465,7 @@ pub fn drop_target(resp: &egui::Response, target: &Path, actions: &mut Vec<Actio
         resp.ctx.debug_painter().rect_stroke(
             resp.rect,
             3.0,
-            egui::Stroke::new(2.0, theme::DROP),
+            egui::Stroke::new(2.0, theme::drop()),
             egui::StrokeKind::Inside,
         );
     }
@@ -509,6 +503,21 @@ fn shortcut(k: &str) -> String {
     }
 }
 
+/// The address-bar crumbs for `dir`, root first. Folders inside `home`
+/// start at a "Home" crumb instead of the full path.
+fn crumbs(dir: &Path, home: Option<&Path>) -> Vec<(String, PathBuf)> {
+    let mut out = Vec::new();
+    for p in dir.ancestors() {
+        if Some(p) == home {
+            out.push(("Home".to_string(), p.to_path_buf()));
+            break;
+        }
+        out.push((crumb_name(p), p.to_path_buf()));
+    }
+    out.reverse();
+    out
+}
+
 fn crumb_name(p: &Path) -> String {
     match p.file_name() {
         Some(n) => n.to_string_lossy().into_owned(),
@@ -523,5 +532,32 @@ fn expand_tilde(s: &str) -> PathBuf {
             .map(|h| h.join(rest.trim_start_matches(['/', '\\'])))
             .unwrap_or_else(|| s.into()),
         None => s.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crumbs_start_at_home_inside_it() {
+        let names = |d: &str, h: Option<&str>| -> Vec<String> {
+            crumbs(Path::new(d), h.map(Path::new))
+                .into_iter()
+                .map(|c| c.0)
+                .collect()
+        };
+        assert_eq!(
+            names("/Users/me/Documents/a", Some("/Users/me")),
+            ["Home", "Documents", "a"]
+        );
+        assert_eq!(names("/Users/me", Some("/Users/me")), ["Home"]);
+        if cfg!(unix) {
+            assert_eq!(
+                names("/Users/meg", Some("/Users/me")),
+                ["Computer", "Users", "meg"]
+            );
+            assert_eq!(names("/tmp", None), ["Computer", "tmp"]);
+        }
     }
 }

@@ -95,6 +95,7 @@ fn settings_path() -> PathBuf {
 pub enum Action {
     Navigate(PathBuf),
     Open(PathBuf),
+    OpenAll(Vec<PathBuf>),
     OpenNewWindow(PathBuf),
     Back,
     Forward,
@@ -122,6 +123,8 @@ pub enum Action {
         copy: bool,
     },
     CopyPath,
+    /// Copy the current folder's path.
+    CopyFolderPath,
     Sort(SortByDef),
     SetView(View),
     ToggleHidden,
@@ -142,8 +145,8 @@ pub struct DragPaths(pub Vec<PathBuf>);
 
 pub struct Explorer {
     pub dir: PathBuf,
-    history: Vec<PathBuf>,
-    hist_pos: usize,
+    pub history: Vec<PathBuf>,
+    pub hist_pos: usize,
     pub entries: Vec<Entry>,
     /// Indices into `entries` after filtering/sorting, in display order.
     pub visible: Vec<usize>,
@@ -174,6 +177,8 @@ pub struct Explorer {
     pending_select: Option<(PathBuf, bool)>,
     pub grid_columns: usize,
     pub preview: crate::preview::Preview,
+    /// The macOS menu bar (None elsewhere).
+    pub menubar: Option<shell_ui::menu::MenuBar<crate::menubar::Cmd>>,
     devshot: shell_ui::devshot::DevShot,
     props: Vec<crate::properties::Properties>,
     next_props_id: u64,
@@ -218,10 +223,15 @@ impl Explorer {
             pending_select: None,
             grid_columns: 1,
             preview: Default::default(),
+            menubar: crate::menubar::install(&cc.egui_ctx),
             devshot: shell_ui::devshot::DevShot::from_env(),
             props: Vec::new(),
             next_props_id: 0,
         };
+        // Dev aid: RUSTWIN_SELECT=<name> selects that item once the folder loads.
+        if let Some(name) = std::env::var_os("RUSTWIN_SELECT") {
+            s.pending_select = Some((start.join(name), false));
+        }
         // Dev aid: RUSTWIN_PROPERTIES=<path> opens its Properties window at start.
         if let Some(p) = std::env::var_os("RUSTWIN_PROPERTIES") {
             s.actions.push(Action::Properties(vec![PathBuf::from(p)]));
@@ -560,6 +570,12 @@ impl Explorer {
                     );
                 }
             }
+            Action::OpenAll(paths) => {
+                for p in paths {
+                    self.apply(ctx, Action::Open(p));
+                }
+            }
+            Action::CopyFolderPath => ctx.copy_text(self.dir.display().to_string()),
             Action::CopyPath => {
                 let text = self
                     .selected_paths()
@@ -771,6 +787,7 @@ impl eframe::App for Explorer {
         self.textures.begin_frame();
         self.poll();
         self.keys(&ctx);
+        self.menu_bar(&ctx);
         self.external_drops(&ctx);
 
         let title = self

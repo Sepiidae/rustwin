@@ -14,7 +14,13 @@ pub struct App {
 /// de-duplicated by name (first location wins: user before system).
 pub fn discover_apps() -> Vec<App> {
     let mut apps = Vec::new();
-    for root in app_roots() {
+    // RUSTWIN_APP_DIRS (a PATH-style list) replaces the scan locations; used
+    // for tests and documentation screenshots.
+    let roots = match std::env::var_os("RUSTWIN_APP_DIRS") {
+        Some(list) => std::env::split_paths(&list).collect(),
+        None => app_roots(),
+    };
+    for root in roots {
         scan(&root, 0, &mut apps);
     }
     apps.sort_by_key(|a| a.name.to_lowercase());

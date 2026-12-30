@@ -197,6 +197,22 @@ pub fn set_hidden(path: &Path, hidden: bool) -> std::io::Result<()> {
     Ok(())
 }
 
+/// `path` for display: on macOS and Linux, folders inside the home folder
+/// are shown as `~/…`, as Finder and shells do. Windows shows full paths.
+pub fn display_path(path: &Path) -> String {
+    if !cfg!(windows)
+        && let Some(home) = dirs::home_dir()
+        && let Ok(rest) = path.strip_prefix(&home)
+    {
+        return if rest.as_os_str().is_empty() {
+            "~".into()
+        } else {
+            format!("~/{}", rest.display())
+        };
+    }
+    path.display().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,5 +265,14 @@ mod tests {
             "rwxr-xr--"
         );
         std::fs::remove_file(p).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn display_path_abbreviates_home() {
+        let home = dirs::home_dir().unwrap();
+        assert_eq!(display_path(&home), "~");
+        assert_eq!(display_path(&home.join("Documents/a")), "~/Documents/a");
+        assert_eq!(display_path(Path::new("/tmp")), "/tmp");
     }
 }

@@ -155,7 +155,7 @@ impl Explorer {
                     RichText::new(
                         e.path
                             .parent()
-                            .map(|p| p.display().to_string())
+                            .map(shell_core::fsinfo::display_path)
                             .unwrap_or_default(),
                     )
                     .small(),

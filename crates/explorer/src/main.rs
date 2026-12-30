@@ -8,6 +8,7 @@
 mod app;
 mod layout;
 mod listing;
+mod menubar;
 mod ops;
 mod places;
 mod preview;
