@@ -1,0 +1,11 @@
+//! Platform-neutral core for the rustwin shell: app discovery, search,
+//! launching, and persisted state shared by the start menu, explorer and desktop.
+
+pub mod apps;
+pub mod launch;
+pub mod search;
+pub mod store;
+
+pub use apps::{App, discover_apps};
+pub use search::{score, search};
+pub use store::{State, Store};

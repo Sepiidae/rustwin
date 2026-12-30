@@ -1,0 +1,16 @@
+[package]
+name = "startmenu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+dirs = "7.0.0"
+eframe = "0.38.1"
+global-hotkey = "0.11.0"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+shell-core = { version = "0.1.0", path = "../shell-core" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = "0.30"

@@ -1,0 +1,186 @@
+# Releases happen only after the repository owner approves them.
+#
+# 1. Every time CI passes on main, `plan` works out the next version from the
+#    Conventional Commit messages since the last tag (scripts/next-version.sh):
+#    fix -> patch (Z), feat -> minor (Y), breaking change -> major (X).
+#    Commits that are only chore/docs/ci/test/style/build/refactor don't release.
+# 2. `tag` runs in the protected "release" environment, so it waits until the
+#    owner clicks "Review deployments -> Approve" on the run. A newer push to
+#    main cancels an older run that is still waiting, so you only ever approve
+#    the latest main.
+# 3. On approval: bump the version in Cargo.toml, commit, tag main vX.Y.Z,
+#    build macOS + Windows binaries, and publish the GitHub Release.
+#
+# You can also run it by hand (Actions -> Release -> Run workflow) to force a
+# patch/minor/major bump.
+
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  plan:
+    name: Plan version
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      bump: ${{ steps.next.outputs.bump }}
+      previous: ${{ steps.next.outputs.previous }}
+      sha: ${{ steps.next.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - id: next
+        run: |
+          read -r version bump previous <<<"$(scripts/next-version.sh '${{ inputs.bump || 'auto' }}')" || true
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [[ -z "$version" ]]; then
+            echo "### Nothing to release" >> "$GITHUB_STEP_SUMMARY"
+            echo "Only non-user-facing commits since the last tag." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Proposed release: v$version ($bump)"
+              echo "Approve the **release** environment on this run to tag main and publish."
+              echo
+              echo '```'
+              range=HEAD; [[ "$previous" != none ]] && range="$previous..HEAD"
+              git log --no-merges --format='%h %s' "$range" | head -50
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  tag:
+    name: Approve & tag v${{ needs.plan.outputs.version }}
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-latest
+    environment: release   # <- requires the owner's approval (repo Settings -> Environments)
+    concurrency:
+      group: release-approval
+      cancel-in-progress: true
+    permissions:
+      contents: write
+    outputs:
+      tag: v${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Refuse if main moved since planning
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "${{ needs.plan.outputs.sha }}" ]]; then
+            echo "::error::main has new commits since this release was planned; approve the newer run instead."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v${{ needs.plan.outputs.version }}" >/dev/null; then
+            echo "::error::Tag v${{ needs.plan.outputs.version }} already exists."
+            exit 1
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Bump version, commit and tag
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          sed -i "/^\[workspace.package\]/,/^\[/ s/^version = \".*\"/version = \"$VERSION\"/" Cargo.toml
+          cargo update --workspace
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(release): v$VERSION"
+          git tag -a "v$VERSION" -m "v$VERSION"
+          git push --atomic origin HEAD:main "v$VERSION"
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: tag
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64 }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: macos-x64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --workspace --release --locked --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          dir="rustwin-${{ needs.tag.outputs.tag }}-${{ matrix.name }}"
+          mkdir "$dir"
+          ext=""; [[ "${{ matrix.target }}" == *windows* ]] && ext=".exe"
+          cp "target/${{ matrix.target }}/release/startmenu$ext" README.md "$dir/"
+          if [[ "$ext" == ".exe" ]]; then 7z a "$dir.zip" "$dir" >/dev/null; else zip -qr "$dir.zip" "$dir"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: rustwin-*.zip
+
+  publish:
+    name: Publish GitHub Release
+    needs: [plan, tag, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes
+        env:
+          PREV: ${{ needs.plan.outputs.previous }}
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          range="$TAG"; [[ "$PREV" != none ]] && range="$PREV..$TAG"
+          section() {
+            local lines; lines=$(git log --no-merges --format='- %s (%h)' "$range" | grep -E "$2" | grep -v 'chore(release)' || true)
+            [[ -n "$lines" ]] && printf '## %s\n\n%s\n\n' "$1" "$lines"
+          }
+          {
+            section "⚠️ Breaking changes" '^- [a-z]+(\([^)]*\))?!:'
+            section "Features" '^- feat(\([^)]*\))?:'
+            section "Bug fixes" '^- (fix|perf|revert)(\([^)]*\))?:'
+            other=$(git log --no-merges --format='- %s (%h)' "$range" | grep -vE '^- (feat|fix|perf|revert|[a-z]+(\([^)]*\))?!)(\([^)]*\))?:' | grep -v 'chore(release)' || true)
+            [[ -n "$other" ]] && printf '## Other changes\n\n%s\n\n' "$other"
+            [[ "$PREV" != none ]] && echo "**Full changelog:** ${{ github.server_url }}/${{ github.repository }}/compare/$PREV...$TAG"
+          } > notes.md
+          cat notes.md
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ needs.tag.outputs.tag }}" dist/*.zip --verify-tag --title "${{ needs.tag.outputs.tag }}" --notes-file notes.md
