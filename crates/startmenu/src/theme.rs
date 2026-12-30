@@ -19,6 +19,8 @@ pub const TEXT: Color32 = Color32::from_rgb(20, 20, 20);
 pub const MUTED: Color32 = Color32::from_rgb(100, 110, 125);
 pub const RIGHT_TEXT: Color32 = Color32::from_rgb(240, 244, 250);
 pub const SHUTDOWN: Color32 = Color32::from_rgb(52, 84, 128);
+/// Background of the "how to open this menu" tip.
+pub const TIP_BG: Color32 = Color32::from_rgb(255, 250, 225);
 /// The confirming "Shut down" button.
 pub const DANGER: Color32 = Color32::from_rgb(176, 48, 40);
 

@@ -3,6 +3,7 @@
 
 pub mod assoc;
 pub mod devshot;
+pub mod dock;
 pub mod icons;
 pub mod look;
 pub mod menu;

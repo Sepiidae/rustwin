@@ -47,7 +47,7 @@ impl Hotkey {
 }
 
 /// "alt+space" → "Option+Space" on macOS, "Alt+Space" elsewhere.
-fn display(spec: &str) -> String {
+pub fn display(spec: &str) -> String {
     spec.split('+')
         .map(|t| {
             let t = t.trim();

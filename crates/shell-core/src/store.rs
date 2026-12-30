@@ -24,6 +24,8 @@ pub struct State {
     /// Whether the floating Start button is shown. When hidden, the menu still
     /// opens from the shortcut or by running `startmenu` again.
     pub show_button: bool,
+    /// The user dismissed the "how to open this menu" tip.
+    pub tip_dismissed: bool,
 }
 
 pub const DEFAULT_HOTKEY: &str = "Alt+Space";
@@ -37,6 +39,7 @@ impl Default for State {
             hotkey: DEFAULT_HOTKEY.into(),
             button_pos: None,
             show_button: true,
+            tip_dismissed: false,
         }
     }
 }
