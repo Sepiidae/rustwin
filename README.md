@@ -99,7 +99,14 @@ Repository setup this needs, done once:
 - No change to *Workflow permissions* is needed. The default stays read-only, and only the tag and publish jobs ask for write access.
 - If you protect `main` with required pull requests, allow `github-actions[bot]` to bypass, or the release commit can't be pushed.
 
-Run `scripts/test-next-version.sh` locally to check the version rules.
+### Before you push
+
+```sh
+scripts/check.sh                   # format, Clippy (-D warnings), tests, version rules, Windows type-check
+git config core.hooksPath .githooks  # once per clone: run the check automatically before every push
+```
+
+`scripts/check.sh` runs the same steps as CI. If it passes locally, CI will too (the Windows build itself only runs on CI).
 
 ## License
 
