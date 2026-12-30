@@ -117,14 +117,14 @@ jobs:
           git push --atomic origin HEAD:main "v$VERSION"
 
   build:
-    name: Build ${{ matrix.target }}
+    name: Build ${{ matrix.name }}
     needs: tag
     strategy:
       matrix:
         include:
-          - { os: macos-latest, target: aarch64-apple-darwin, name: macos-arm64 }
-          - { os: macos-latest, target: x86_64-apple-darwin, name: macos-x64 }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-x64 }
+          # One macOS job builds both architectures for universal apps.
+          - { os: macos-latest, name: macos, targets: aarch64-apple-darwin x86_64-apple-darwin, rustup: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+          - { os: windows-latest, name: windows-x64, targets: x86_64-pc-windows-msvc, rustup: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -132,23 +132,42 @@ jobs:
           ref: ${{ needs.tag.outputs.tag }}
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
-      - run: cargo build --workspace --release --locked --target ${{ matrix.target }}
-      - name: Package
+          targets: ${{ matrix.rustup }}
+      - name: Build
+        shell: bash
+        run: |
+          args=(); for t in ${{ matrix.targets }}; do args+=(--target "$t"); done
+          cargo build --workspace --release --locked "${args[@]}"
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
         shell: bash
         run: |
           dir="rustwin-${{ needs.tag.outputs.tag }}-${{ matrix.name }}"
           mkdir "$dir"
-          ext=""; [[ "${{ matrix.target }}" == *windows* ]] && ext=".exe"
           for bin in startmenu explorer; do
-            cp "target/${{ matrix.target }}/release/$bin$ext" "$dir/"
+            cp "target/${{ matrix.targets }}/release/$bin.exe" "$dir/"
           done
           cp README.md LICENSE "$dir/"
-          if [[ "$ext" == ".exe" ]]; then 7z a "$dir.zip" "$dir" >/dev/null; else zip -qr "$dir.zip" "$dir"; fi
+          7z a "$dir.zip" "$dir" >/dev/null
+      - name: Package (macOS installer and zip)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          tag="${{ needs.tag.outputs.tag }}"
+          scripts/macos-pkg.sh "${tag#v}" . ${{ matrix.targets }}
+          # The zip holds the same universal apps, for people who skip the installer.
+          dir="rustwin-$tag-macos"
+          pkgutil --expand-full "rustwin-$tag-macos.pkg" expanded
+          mkdir "$dir"
+          ditto expanded/Payload/Applications "$dir"
+          cp README.md LICENSE "$dir/"
+          ditto -c -k --norsrc --keepParent "$dir" "$dir.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
-          path: rustwin-*.zip
+          path: |
+            rustwin-*.zip
+            rustwin-*.pkg
 
   publish:
     name: Publish GitHub Release
@@ -187,4 +206,4 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ needs.tag.outputs.tag }}" dist/*.zip --verify-tag --title "${{ needs.tag.outputs.tag }}" --notes-file notes.md
+        run: gh release create "${{ needs.tag.outputs.tag }}" dist/*.zip dist/*.pkg --verify-tag --title "${{ needs.tag.outputs.tag }}" --notes-file notes.md

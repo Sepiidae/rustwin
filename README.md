@@ -55,8 +55,25 @@ This renders the menu, saves a PNG of its own window (and nothing else on the sc
 
 ## Downloads
 
-Prebuilt binaries for macOS (Apple silicon and Intel) and Windows x64 are attached to each [GitHub Release](../../releases).
-The macOS builds aren't signed yet. After unzipping, run `xattr -d com.apple.quarantine startmenu` so Gatekeeper lets it run.
+Each [GitHub Release](../../releases) has:
+
+- `rustwin-vX.Y.Z-macos.pkg`: installer for macOS 11+ (universal: Apple silicon and Intel).
+  It puts **Rustwin Start Menu** and **Rustwin Explorer** in /Applications, clears the
+  quarantine flag so both open normally, and starts the start menu.
+- `rustwin-vX.Y.Z-macos.zip`: the same two apps, without the installer.
+- `rustwin-vX.Y.Z-windows-x64.zip`: `startmenu.exe` and `explorer.exe`.
+
+The installer isn't signed with an Apple Developer ID yet, so macOS blocks it the first
+time you open it. Allow it once in **System Settings → Privacy & Security → Open Anyway**;
+after that nothing else needs approving. (Or download it from Terminal, which skips the
+quarantine flag: `curl -LO <pkg url> && open rustwin-*.pkg`.)
+
+If you use the zip instead, clear the flag yourself after unzipping:
+`xattr -dr com.apple.quarantine "Rustwin Start Menu.app" "Rustwin Explorer.app"`.
+
+Maintainers can build the installer locally with
+`scripts/macos-pkg.sh VERSION OUT_DIR aarch64-apple-darwin x86_64-apple-darwin`
+after `cargo build --release` for those targets.
 
 ## Building for Windows
 
