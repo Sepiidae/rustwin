@@ -174,6 +174,14 @@ impl Shell {
         self.set_open(ctx, !self.open);
     }
 
+    /// The menu just closed because it lost focus: a click on the Start
+    /// button or Dock icon right now is the click that took the focus, and
+    /// must not reopen it.
+    fn just_blurred(&self) -> bool {
+        self.blur_closed_at
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(350))
+    }
+
     /// First frame: put the button at its saved spot, or bottom-left.
     fn place_button(&mut self, ctx: &egui::Context) {
         if self.placed {
@@ -271,15 +279,31 @@ impl eframe::App for Shell {
         [0.0; 4]
     }
 
+    /// Requests from outside the window: the shortcut, the Dock icon and a
+    /// second `startmenu` launch. Handled here, not in `ui`: eframe calls only
+    /// `logic` while macOS considers the Start button's window hidden (on
+    /// another Space, behind a full-screen app, display asleep, button
+    /// hidden), and the menu must still open then.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let hotkey = self.hotkey.as_ref().is_some_and(|h| h.pressed());
+        if hotkey || self.toggles.try_iter().count() > 0 {
+            self.toggle(ctx);
+        }
+        if self.dock_clicks.try_iter().count() > 0 && !self.just_blurred() {
+            self.toggle(ctx);
+        }
+        // The menu window is created in `ui`; while the button's window is
+        // hidden, ask for that pass anyway. Once the menu shows, its own
+        // window being visible keeps `ui` running.
+        if self.open && ctx.input(|i| i.viewport().visible()) == Some(false) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaintWhileHidden);
+            ctx.request_repaint();
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.place_button(&ctx);
-
-        // Requests from the shortcut or from a second `startmenu` launch.
-        let hotkey = self.hotkey.as_ref().is_some_and(|h| h.pressed());
-        if hotkey || self.toggles.try_iter().count() > 0 {
-            self.toggle(&ctx);
-        }
 
         // The Start button (this window).
         let tip = match &self.hotkey {
@@ -303,14 +327,8 @@ impl eframe::App for Shell {
             self.menu.state.show_button = false;
             self.menu.save();
         }
-        let dock_clicked = self.dock_clicks.try_iter().count() > 0;
-        if resp.clicked || dock_clicked {
-            let just_blurred = self
-                .blur_closed_at
-                .is_some_and(|t| t.elapsed() < Duration::from_millis(350));
-            if !just_blurred {
-                self.toggle(&ctx);
-            }
+        if resp.clicked && !self.just_blurred() {
+            self.toggle(&ctx);
         }
         if resp.drag_finished
             && let Some(r) = ctx.input(|i| i.viewport().outer_rect)
