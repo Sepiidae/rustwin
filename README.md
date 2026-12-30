@@ -1,57 +1,82 @@
 # rustwin
 
-A fast replacement for the Windows shell, written in Rust. On macOS it runs as a quick launcher for your applications.
-Everything is drawn natively on the GPU with [egui](https://github.com/emilk/egui), with no WebView.
+A fast replacement for the Windows shell, written in Rust: a Windows 7–style
+**start menu** and file manager (**Explorer**). On macOS they run alongside
+Finder and the Dock as a quick launcher and a second file manager. Everything is
+drawn on the GPU with [egui](https://github.com/emilk/egui), with no WebView. On
+macOS, Explorer uses the system font, your accent colour, native right-click
+menus and the menu bar.
+
+<p align="center">
+  <img src="docs/screenshots/start-menu.png" alt="The rustwin start menu" width="300">
+  &nbsp;
+  <img src="docs/screenshots/explorer-pictures.png" alt="rustwin Explorer showing picture thumbnails" width="520">
+</p>
+
+**[Download](../../releases)** · **[User manual](docs/manual.md)**
+
+## What's in it
+
+### Start menu
+
+Open it from the round **Start button**, with **Alt+Space** (Option+Space on
+macOS), or by running it again. Type to search fuzzily (`vsc` finds *Visual
+Studio Code*), pin your favourites, and reach your folders from the right side.
+
+<p align="center">
+  <img src="docs/screenshots/start-menu-search.png" alt="Fuzzy search in the start menu" width="300">
+</p>
+
+### Explorer
+
+Details, List, Icons, Large icons and Tiles views; a preview pane for pictures
+and text; a navigation tree; breadcrumbs; type-ahead; and drag-and-drop.
+Copies run **in parallel**, largest files first, with progress and cancel.
+
+![Explorer in Details view with the preview pane](docs/screenshots/explorer-details.png)
+
+### Properties
+
+**⌘I** / **Alt+Enter** shows type, the app that opens the file, size and size
+on disk (counted live for folders), dates, picture dimensions and permissions.
+You can rename, or set Read-only (and Hidden, on Windows).
+
+<p align="center">
+  <img src="docs/screenshots/properties.png" alt="Properties of a folder" width="360">
+</p>
+
+See the **[user manual](docs/manual.md)** for everything else: installing, all
+the shortcuts, settings and troubleshooting.
 
 ## Components
 
 | Crate | Status | What it is |
 |---|---|---|
-| `crates/shell-core` | ✅ | Shared code: app discovery, fuzzy search, launching, saved state |
-| `crates/startmenu` | ✅ first version | A start menu in the style of Windows 7 |
-| `explorer` | planned | A file manager in the style of Windows 7: parallel copies, previews, views |
-| `desktop` | planned | The desktop and taskbar on Windows; a dock-style launcher on macOS |
+| `crates/shell-core` | ✅ | Shared logic: app discovery, fuzzy search, launching, saved state, the parallel copy engine, file info |
+| `crates/shell-ui` | ✅ | Shared drawing: system icons and thumbnails, native menus, the platform look |
+| `crates/startmenu` | ✅ | The start menu |
+| `crates/explorer` | ✅ | The file manager |
+| `crates/desktop` | in progress | The desktop and taskbar on Windows; a dock-style launcher on macOS |
 
-## Start menu
+## Running from source
 
 ```sh
 cargo run --release -p startmenu
+cargo run --release -p explorer -- ~/Documents
 ```
-
-It stays running in the background. There are three ways to open the menu:
-
-| How | Details |
-|---|---|
-| **Start button** | A round button bottom-left, always on top. It glows on hover. **Drag** it anywhere (the position is saved). **Right-click** to hide it. |
-| **Keyboard shortcut** | **Alt+Space** on Windows, **Option+Space** on macOS, from any app. Change it with `hotkey` in the settings file. |
-| **Run it again** | Running `startmenu` while it's already running toggles the menu, so any launcher, Dock alias or taskbar pin can open it. |
-
-At the bottom of the menu's right side, **Hide/Show Start button** brings the button back, and **Quit** stops the whole thing.
-
-- **Always current:** launching a newer build replaces the running copy automatically.
-- **Opens instantly:** the app list cached last time is shown immediately, and a background thread rescans the disk each time the menu opens.
-- **Just type:** search is fuzzy, so `vsc` finds *Visual Studio Code* and `term` puts *Terminal* above *Determinate*.
-- **↑/↓** move the selection, **Enter** opens the selected app, and **Esc** clears the search, leaves All Programs, or closes the menu.
-- **Right-click** an app to pin or unpin it, or to open its file location. Recently opened apps appear under the pinned ones.
-- The menu hides when you click elsewhere.
-
-### Settings
-
-Settings are stored in `startmenu.json` in `~/Library/Application Support/rustwin/` on macOS and in `%APPDATA%\rustwin\` on Windows:
-
-```json
-{ "hotkey": "Alt+Space", "show_button": true, "button_pos": [8, 900], "pinned": [], "recent": [] }
-```
-
-`hotkey` takes `Ctrl`/`Alt`/`Shift`/`Cmd` (`Win` on Windows) combined with a key, for example `"Ctrl+Shift+Space"`. Set it to `""` to turn the shortcut off. Restart the start menu after changing it.
 
 ### Developer aids
 
 ```sh
 RUSTWIN_SCREENSHOT=out.png RUSTWIN_QUERY=term cargo run -p startmenu
+scripts/screenshots.sh   # regenerate docs/screenshots/ from a demo home folder
 ```
 
-This renders the menu, saves a PNG of its own window (and nothing else on the screen), then exits.
+`RUSTWIN_SCREENSHOT` renders the app, saves a PNG of its own window (and nothing
+else on the screen), then exits. `scripts/screenshots.sh` does this for every
+image in the docs. It uses a made-up home folder, user "Alex", Apple's
+built-in apps and `RUSTWIN_DEMO=1` (default accent colour, no extra disks), so
+no personal details end up in the images.
 
 ## Downloads
 
@@ -85,7 +110,7 @@ Linking from macOS needs a MinGW toolchain (`brew install mingw-w64`). The simpl
 
 ## Known gaps / next steps
 
-- App icons are coloured letter tiles; real icons (`.icns` / `IShellItemImageFactory`) are not loaded yet.
+- Start menu app icons are coloured letter tiles; Explorer already shows real system icons, and the start menu will follow.
 - Opening the menu with the bare Windows key needs a low-level keyboard hook; it will come with `desktop`. Until then, use the shortcut.
 - Search covers app names only; searching files is planned.
 

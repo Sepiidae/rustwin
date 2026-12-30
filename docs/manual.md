@@ -1,0 +1,272 @@
+# rustwin user manual
+
+rustwin is a set of shell apps written in Rust: a **start menu** and a file
+manager, **Explorer**, both modelled on Windows 7. On Windows they're meant to
+replace the built-in shell. On macOS they run alongside Finder and the Dock as a
+quick launcher and a second file manager.
+
+The screenshots are from macOS. On Windows the apps look the same, apart from
+the system font and accent colour.
+
+- [Installing](#installing)
+- [Start menu](#start-menu)
+- [Explorer](#explorer)
+- [Properties](#properties)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Settings files](#settings-files)
+- [Troubleshooting](#troubleshooting)
+
+---
+
+## Installing
+
+Download the newest release from the
+[Releases page](https://github.com/Sepiidae/rustwin/releases).
+
+### macOS (11 Big Sur or later, Apple silicon or Intel)
+
+1. Download `rustwin-vX.Y.Z-macos.pkg` and open it.
+2. The first time, macOS says it can't check the package for malicious
+   software, because it isn't signed with an Apple Developer ID yet. Open
+   **System Settings → Privacy & Security**, scroll down and click
+   **Open Anyway**, then open the package again.
+3. Click through the installer. It puts **Rustwin Start Menu** and **Rustwin
+   Explorer** in /Applications, clears the quarantine flag so both open without
+   further prompts, and starts the start menu.
+
+To start the start menu automatically, add **Rustwin Start Menu** under
+**System Settings → General → Login Items**.
+
+### Windows 10/11 (x64)
+
+1. Download `rustwin-vX.Y.Z-windows-x64.zip` and unzip it anywhere, for
+   example `C:\Program Files\rustwin`.
+2. Run `startmenu.exe`. To start it with Windows, put a shortcut to it in
+   `shell:startup` (type that into the Run box, **Win+R**).
+
+---
+
+## Start menu
+
+![The start menu with pinned and recent apps](screenshots/start-menu.png)
+
+### Opening it
+
+| How | Details |
+|---|---|
+| **Start button** | The round button in the bottom-left corner of the screen. It stays on top of other windows and glows when you point at it. |
+| **Keyboard shortcut** | **Alt+Space** on Windows, **Option+Space** on macOS, from any app. |
+| **Run it again** | Opening the app while it's already running opens or closes the menu, so a Dock icon, taskbar pin or launcher works too. |
+
+![The Start button](screenshots/start-button.png)
+
+**Drag** the Start button to move it; the position is remembered. If it's in
+your way, **right-click** it, or choose **Hide Start button** in the menu, to
+hide it. The shortcut keeps working, and **Show Start button** in the menu
+brings the button back.
+
+### Finding and starting apps
+
+- The left side lists your **pinned** apps, then the ones you opened
+  **recently**.
+- **All Programs** lists every installed app, A to Z.
+- **Just type** to search. Matching is fuzzy, so `vsc` finds *Visual Studio
+  Code* and `cal` finds *Calendar* and *Calculator*.
+- **↑/↓** move the highlight, **Enter** opens the highlighted app, and **Esc**
+  clears the search, leaves All Programs or closes the menu.
+- **Right-click** an app to pin or unpin it, or to open its file location.
+- The menu closes when you click anywhere else.
+
+![Searching for "cal"](screenshots/start-menu-search.png)
+
+The right side opens your Documents, Pictures, Music, Downloads and home
+folders, Applications (macOS) and System Settings / Control Panel. **Shut down**
+asks the system to shut down, and **Quit** closes the start menu.
+
+---
+
+## Explorer
+
+![Explorer in Details view, previewing a text file](screenshots/explorer-details.png)
+
+Open **Rustwin Explorer** (macOS) or run `explorer.exe` from the rustwin folder
+(Windows). You can also pass a folder: `explorer ~/Projects`.
+
+### Getting around
+
+- **Navigation pane** (left): favourites, libraries (Documents, Pictures,
+  Music, Videos) and your disks. Click the **▷** arrow to expand a folder
+  without leaving the current one, or double-click its name.
+- **Address bar** (top): shows where you are, for example **Home ▸
+  Documents**. Click any part to jump there. Click the empty space after the
+  path, or press **⌘L / Ctrl+L**, to type a path. `~` means your home folder.
+- **Back, Forward and Up** buttons, plus the keyboard shortcuts listed below.
+- **Search box** (top right): filters the current folder as you type.
+- **Type-ahead:** with the file list focused, type the start of a name to jump
+  to it.
+
+### Views
+
+Choose a view from the view button in the toolbar (**Details ▾** in the
+screenshot), from **View** in the right-click menu, or with ⌘1–⌘5 from the
+macOS **View** menu:
+
+| View | Good for |
+|---|---|
+| **Large icons** | Pictures: shows big thumbnails |
+| **Medium icons** | A compact grid with thumbnails |
+| **List** | Many files at once |
+| **Details** | Name, date modified, type and size in columns; click a header to sort and click again to reverse |
+| **Tiles** | Medium icons with file details beside them |
+
+![Large icons view with picture thumbnails and the preview pane](screenshots/explorer-pictures.png)
+
+### Preview pane
+
+The pane on the right shows the selected file: pictures, the start of text
+files, and size, date and location for everything. Turn it on and off with
+**Hide preview / Show preview** in the toolbar.
+
+### Selecting
+
+Click to select. **⌘-click / Ctrl-click** adds or removes single items,
+**Shift-click** selects a range, and **⌘A / Ctrl+A** selects everything. Arrow
+keys, **Home** and **End** move the selection.
+
+### Copying and moving
+
+- **Cut, Copy and Paste** work as usual: shortcuts, right-click menu,
+  **Organize**, or the macOS **Edit** menu.
+- **Drag** items onto a folder in the list, the navigation pane or the address
+  bar to **move** them. Hold **Option** (macOS) or **Ctrl** (Windows) while
+  dropping to **copy** instead.
+- **Drop files from other apps** (Finder, the desktop) to copy them into the
+  current folder.
+- Copies run **in parallel** on several threads, largest files first, so big
+  folders copy noticeably faster. Moves on the same disk are instant. A
+  progress window shows speed and time left, and you can cancel.
+- If a name is already taken, the new copy is named `name (2)`, so nothing is
+  overwritten.
+
+### Other file operations
+
+| To | Do |
+|---|---|
+| Open | Double-click, **Enter**, or **⌘↓** on macOS |
+| Rename | **F2** or right-click → **Rename**, then type and press **Enter** (**Esc** cancels) |
+| Make a folder | **New folder** in the toolbar, or **⌘⇧N / Ctrl+Shift+N** |
+| Delete | **⌘⌫** on macOS (moves to the Trash) or **Delete** on Windows (moves to the Recycle Bin) |
+| Copy the full path | Right-click → **Copy path**, or **⌥⌘C / Ctrl+Alt+C** |
+| Show hidden files | **Organize → Show hidden files**, or **⌘⇧.** on macOS |
+| Open a new window | Right-click a folder → **Open in new window**, or **⌘N / Ctrl+N** |
+
+### macOS menu bar and menus
+
+On macOS, Explorer uses the standard menu bar, with **File**, **Edit**,
+**View** and **Go** menus like Finder's, and its right-click menus are native
+macOS menus. Every command in them is also available from the toolbar and the
+keyboard.
+
+---
+
+## Properties
+
+![Properties of the Documents folder](screenshots/properties.png)
+
+Select one or more items and press **⌘I** (macOS) or **Alt+Enter** (Windows),
+or right-click → **Properties**. Right-click empty space for the current
+folder's properties.
+
+The window shows the type, the app that opens the file, location, size, size on
+disk (the space it really takes, in whole disk blocks), and the created,
+modified and accessed dates. Pictures also show their dimensions, and links
+show their target. For folders, **Size** and **Contains** count up live while
+Explorer adds up everything inside.
+
+You can rename the item from the name box, and change **Read-only** (and
+**Hidden**, on Windows). **Apply** saves the changes and keeps the window open,
+and **OK** saves and closes it.
+
+---
+
+## Keyboard shortcuts
+
+On Windows, use **Ctrl** where macOS uses **⌘**.
+
+### Start menu
+
+| Key | Action |
+|---|---|
+| Option+Space (macOS) / Alt+Space (Windows) | Open or close the menu |
+| Type | Search |
+| ↑ ↓, Enter | Move, open |
+| Esc | Clear search → leave All Programs → close |
+
+### Explorer
+
+| macOS | Windows | Action |
+|---|---|---|
+| ⌘[ / ⌘] | Alt+← / Alt+→ | Back / Forward |
+| ⌘↑ | Alt+↑ | Enclosing folder |
+| ⌘↓ | Enter | Open selection |
+| ⌘L | Ctrl+L | Type a path |
+| ⌘N | Ctrl+N | New window |
+| ⌘⇧N | Ctrl+Shift+N | New folder |
+| ⌘I | Alt+Enter | Properties |
+| F2 | F2 | Rename |
+| ⌘⌫ | Delete | Move to Trash / Recycle Bin |
+| ⌘C ⌘X ⌘V | Ctrl+C X V | Copy, cut, paste |
+| ⌥⌘C | Ctrl+Alt+C | Copy path |
+| ⌘A | Ctrl+A | Select all |
+| ⌘R | F5 / Ctrl+R | Refresh |
+| ⌘1 … ⌘5 | | Large icons, Medium icons, List, Details, Tiles |
+| ⌘⇧. | | Show hidden files |
+| ⌘W | | Close window |
+| Esc | Esc | Clear the selection |
+
+---
+
+## Settings files
+
+Settings are saved automatically in plain JSON. You only need to edit them for
+the options below.
+
+| OS | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/rustwin/` |
+| Windows | `%APPDATA%\rustwin\` |
+
+**`startmenu.json`**
+
+```json
+{ "hotkey": "Alt+Space", "show_button": true, "button_pos": [8, 900], "pinned": [], "recent": [] }
+```
+
+- `hotkey`: any of `Ctrl`, `Alt`, `Shift`, `Cmd` (`Win` on Windows) plus a key,
+  for example `"Ctrl+Shift+Space"`. Use `""` to turn the shortcut off. Restart
+  the start menu after changing it.
+- `show_button`: `false` hides the Start button.
+
+**`explorer.json`**: the view, sort order, and whether hidden files and the
+preview pane are shown. All of these can be changed from Explorer itself.
+
+---
+
+## Troubleshooting
+
+**macOS says the app "can't be opened" or is "damaged".** That's the
+quarantine flag on a download that isn't signed. Use the `.pkg` installer, or
+for the zip run
+`xattr -dr com.apple.quarantine "Rustwin Start Menu.app" "Rustwin Explorer.app"`.
+
+**The shortcut doesn't open the menu.** Another app may already use it. On
+macOS, Option+Space can clash with input-source switching or launchers. Pick
+another combination in `startmenu.json`.
+
+**Nothing happens when I open the start menu app.** It's probably already
+running with its button hidden. Press the shortcut, or open the app again to
+open the menu, then choose **Show Start button**.
+
+**Running two copies.** The start menu allows one copy per user. Opening it
+again opens the menu in the copy that's already running, and a newer build
+replaces an older one automatically.
