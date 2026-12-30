@@ -119,3 +119,56 @@ render("explorer", to: out) { ctx in
     ctx.fillPath()
     gloss(ctx, t, alpha: 0.22)
 }
+
+// Task Manager: a green CPU graph on a black screen, on a slate tile.
+render("taskmgr", to: out) { ctx in
+    let t = tile(ctx, top: color(0x5B6B82), bottom: color(0x1C2533))
+    // The screen, with a thin bezel.
+    let screen = CGRect(x: 210, y: 250, width: 604, height: 524)
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 22, color: color(0x000000, 0.5))
+    ctx.addPath(CGPath(roundedRect: screen.insetBy(dx: -14, dy: -14),
+                       cornerWidth: 44, cornerHeight: 44, transform: nil))
+    ctx.setFillColor(color(0xC9D3DF))
+    ctx.fillPath()
+    ctx.restoreGState()
+    let glass = CGPath(roundedRect: screen, cornerWidth: 30, cornerHeight: 30, transform: nil)
+    ctx.addPath(glass)
+    ctx.setFillColor(color(0x000000))
+    ctx.fillPath()
+    ctx.saveGState()
+    ctx.addPath(glass)
+    ctx.clip()
+    // Grid.
+    ctx.setStrokeColor(color(0x008040))
+    ctx.setLineWidth(6)
+    var x = screen.minX + 60
+    while x < screen.maxX { ctx.move(to: CGPoint(x: x, y: screen.minY)); ctx.addLine(to: CGPoint(x: x, y: screen.maxY)); x += 100 }
+    var y = screen.minY + 52
+    while y < screen.maxY { ctx.move(to: CGPoint(x: screen.minX, y: y)); ctx.addLine(to: CGPoint(x: screen.maxX, y: y)); y += 100 }
+    ctx.strokePath()
+    // The CPU line, with a filled area beneath.
+    let ys: [CGFloat] = [0.22, 0.30, 0.26, 0.48, 0.40, 0.72, 0.55, 0.62, 0.38, 0.50, 0.80, 0.58]
+    let line = CGMutablePath()
+    for (i, v) in ys.enumerated() {
+        let p = CGPoint(x: screen.minX + CGFloat(i) * screen.width / CGFloat(ys.count - 1),
+                        y: screen.minY + 30 + v * (screen.height - 80))
+        if i == 0 { line.move(to: p) } else { line.addLine(to: p) }
+    }
+    let area = line.mutableCopy()!
+    area.addLine(to: CGPoint(x: screen.maxX, y: screen.minY))
+    area.addLine(to: CGPoint(x: screen.minX, y: screen.minY))
+    area.closeSubpath()
+    ctx.addPath(area)
+    ctx.setFillColor(color(0x00FF00, 0.22))
+    ctx.fillPath()
+    ctx.setShadow(offset: .zero, blur: 24, color: color(0x00FF00, 0.9))
+    ctx.addPath(line)
+    ctx.setStrokeColor(color(0x39FF4A))
+    ctx.setLineWidth(22)
+    ctx.setLineJoin(.round)
+    ctx.setLineCap(.round)
+    ctx.strokePath()
+    ctx.restoreGState()
+    gloss(ctx, t, alpha: 0.18)
+}
