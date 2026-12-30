@@ -131,15 +131,14 @@ mod imp {
                 return None;
             }
             // BGRA (premultiplied) → RGBA (straight).
-            for px in bgra.chunks_exact_mut(4) {
+            for px in bgra.as_chunks_mut::<4>().0 {
                 let a = px[3] as u32;
                 let (b, g, r) = (px[0] as u32, px[1] as u32, px[2] as u32);
+                // Undo premultiplication; fully transparent pixels become 0.
                 let un = |c: u32| {
-                    if a == 0 {
-                        0
-                    } else {
-                        ((c * 255 + a / 2) / a).min(255) as u8
-                    }
+                    (c * 255 + a / 2)
+                        .checked_div(a)
+                        .map_or(0, |v| v.min(255) as u8)
                 };
                 px[0] = un(r);
                 px[1] = un(g);
