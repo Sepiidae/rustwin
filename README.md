@@ -96,7 +96,7 @@ Commits without a prefix count as a patch.
 
 Repository setup this needs, done once:
 - **Settings → Environments → New environment `release`**, then add yourself under *Required reviewers* and limit *Deployment branches* to `main`.
-- **Settings → Actions → General → Workflow permissions**: *Read and write*. The release job pushes the version-bump commit and the tag.
+- No change to *Workflow permissions* is needed. The default stays read-only, and only the tag and publish jobs ask for write access.
 - If you protect `main` with required pull requests, allow `github-actions[bot]` to bypass, or the release commit can't be pushed.
 
 Run `scripts/test-next-version.sh` locally to check the version rules.
