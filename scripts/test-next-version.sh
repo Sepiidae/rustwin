@@ -2,11 +2,22 @@
 # Exercises next-version.sh against throwaway git repos.
 set -euo pipefail
 script="$(cd "$(dirname "$0")" && pwd)/next-version.sh"
+
+# Git hooks (e.g. pre-push, via scripts/check.sh) run with GIT_DIR and friends
+# pointing at the real repository, which would make every git command below
+# act on it. Clear them so the throwaway repos are used.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
 fail=0
 
 repo() {
   cd "$(mktemp -d)"
   git init -q -b main
+  # Never touch a real repository.
+  if [[ "$(git rev-parse --show-toplevel)" != "$(pwd -P)" ]]; then
+    echo "refusing to run: git is not using the temporary repo" >&2
+    exit 1
+  fi
   git config user.email t@example.com; git config user.name t; git config commit.gpgsign false
   printf '[workspace.package]\nversion = "%s"\n' "$1" > Cargo.toml
   git add . && git commit -qm "chore: init"
