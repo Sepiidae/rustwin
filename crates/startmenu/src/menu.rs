@@ -3,7 +3,8 @@
 
 use crate::theme;
 use eframe::egui::{self, Align, Color32, Key, Layout, RichText, Sense, Vec2};
-use shell_core::{App, State, Store, launch};
+use shell_core::{App, Folder, State, Store, launch};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
 
@@ -11,11 +12,21 @@ pub const WIDTH: f32 = 420.0;
 pub const HEIGHT: f32 = 540.0;
 const LEFT_WIDTH: f32 = 260.0;
 const ROW_HEIGHT: f32 = 34.0;
+/// Indent per folder level in All Programs.
+const INDENT: f32 = 18.0;
 
 pub struct Menu {
     store: Store,
     pub state: State,
     apps: Vec<App>,
+    /// All Programs, as folders (rebuilt when `apps` changes).
+    tree: Folder,
+    /// Expanded folders in All Programs, as paths of folder names.
+    open_folders: HashSet<Vec<String>>,
+    /// Scroll the selected row into view on the next frame.
+    scroll_to_selected: bool,
+    /// Real app icons from the OS, loaded in the background (made on first draw).
+    textures: Option<shell_ui::TextureCache>,
     rescan: Option<Receiver<Vec<App>>>,
     query: String,
     selected: usize,
@@ -36,8 +47,52 @@ pub struct Menu {
 /// One entry in the left pane.
 #[derive(Clone)]
 enum Row {
-    App(App),
+    App {
+        app: App,
+        depth: usize,
+    },
+    Folder {
+        path: Vec<String>,
+        depth: usize,
+        open: bool,
+    },
     Header(&'static str),
+}
+
+impl Row {
+    fn app(app: App) -> Self {
+        Row::App { app, depth: 0 }
+    }
+}
+
+/// Appends `folder`'s rows: apps first, then subfolders (expanded ones
+/// followed by their contents), as in Windows 7's All Programs.
+fn push_tree(
+    rows: &mut Vec<Row>,
+    folder: &Folder,
+    path: &mut Vec<String>,
+    open: &HashSet<Vec<String>>,
+) {
+    let depth = path.len();
+    for app in &folder.apps {
+        rows.push(Row::App {
+            app: app.clone(),
+            depth,
+        });
+    }
+    for sub in &folder.folders {
+        path.push(sub.name.clone());
+        let is_open = open.contains(path);
+        rows.push(Row::Folder {
+            path: path.clone(),
+            depth,
+            open: is_open,
+        });
+        if is_open {
+            push_tree(rows, sub, path, open);
+        }
+        path.pop();
+    }
 }
 
 impl Menu {
@@ -48,6 +103,10 @@ impl Menu {
         Self {
             store,
             state,
+            tree: Folder::tree(&apps),
+            open_folders: HashSet::new(),
+            scroll_to_selected: false,
+            textures: None,
             apps,
             rescan: None,
             query: String::new(),
@@ -68,6 +127,7 @@ impl Menu {
         self.query.clear();
         self.selected = 0;
         self.all_programs = false;
+        self.open_folders.clear();
         self.was_focused = false;
         self.close_requested = false;
         self.closed_by_blur = false;
@@ -103,7 +163,7 @@ impl Menu {
             let hits: Vec<Row> = shell_core::search(&self.apps, &self.query)
                 .into_iter()
                 .take(12)
-                .map(|a| Row::App(a.clone()))
+                .map(|a| Row::app(a.clone()))
                 .collect();
             return if hits.is_empty() {
                 vec![Row::Header("No items match your search.")]
@@ -112,14 +172,16 @@ impl Menu {
             };
         }
         if self.all_programs {
-            return self.apps.iter().cloned().map(Row::App).collect();
+            let mut rows = Vec::new();
+            push_tree(&mut rows, &self.tree, &mut Vec::new(), &self.open_folders);
+            return rows;
         }
         let mut rows: Vec<Row> = self
             .state
             .pinned
             .iter()
             .filter_map(|p| self.app_for(p))
-            .map(Row::App)
+            .map(Row::app)
             .collect();
         let recent: Vec<Row> = self
             .state
@@ -127,7 +189,7 @@ impl Menu {
             .iter()
             .filter(|p| !self.state.is_pinned(p))
             .filter_map(|p| self.app_for(p))
-            .map(Row::App)
+            .map(Row::app)
             .collect();
         if !recent.is_empty() {
             if !rows.is_empty() {
@@ -156,6 +218,7 @@ impl Menu {
         let Some(rx) = &self.rescan else { return };
         if let Ok(apps) = rx.try_recv() {
             self.apps = apps;
+            self.tree = Folder::tree(&self.apps);
             self.state.app_cache = self.apps.clone();
             self.rescan = None;
             self.save();
@@ -180,16 +243,18 @@ impl Menu {
         let selectable: Vec<usize> = rows
             .iter()
             .enumerate()
-            .filter(|(_, r)| matches!(r, Row::App(_)))
+            .filter(|(_, r)| !matches!(r, Row::Header(_)))
             .map(|(i, _)| i)
             .collect();
         let pos = selectable.iter().position(|&i| i == self.selected);
-        let (down, up, enter, esc) = ctx.input(|i| {
+        let (down, up, enter, esc, left, right) = ctx.input(|i| {
             (
                 i.key_pressed(Key::ArrowDown),
                 i.key_pressed(Key::ArrowUp),
                 i.key_pressed(Key::Enter),
                 i.key_pressed(Key::Escape),
+                i.key_pressed(Key::ArrowLeft),
+                i.key_pressed(Key::ArrowRight),
             )
         });
         if let (Some(&first), Some(&last)) = (selectable.first(), selectable.last()) {
@@ -208,24 +273,73 @@ impl Menu {
                 self.selected = first;
             }
         }
-        if enter && let Some(Row::App(app)) = rows.get(self.selected) {
-            let path = app.path.clone();
-            self.launch(&path);
+        match rows.get(self.selected) {
+            Some(Row::App { app, .. }) if enter => {
+                let path = app.path.clone();
+                self.launch(&path);
+            }
+            Some(Row::Folder { path, open, .. })
+                if enter || (right && !open) || (left && *open) =>
+            {
+                self.toggle_folder(path);
+            }
+            // ← on an item inside a folder closes that folder and selects it.
+            Some(Row::App { depth, .. } | Row::Folder { depth, .. }) if left && *depth > 0 => {
+                let depth = *depth;
+                if let Some(i) = rows[..self.selected]
+                    .iter()
+                    .rposition(|r| matches!(r, Row::Folder { depth: d, .. } if *d == depth - 1))
+                    && let Row::Folder { path, .. } = &rows[i]
+                {
+                    let path = path.clone();
+                    self.selected = i;
+                    self.toggle_folder(&path);
+                }
+            }
+            _ => {}
         }
         if esc {
             if !self.query.is_empty() {
                 self.query.clear();
             } else if self.all_programs {
                 self.all_programs = false;
+                self.open_folders.clear();
             } else {
                 self.close_requested = true;
             }
         }
     }
 
+    /// Switches to All Programs with the top-level folder `open` expanded
+    /// (dev aid for screenshots).
+    pub fn show_all_programs(&mut self, open: &str) {
+        self.all_programs = true;
+        if !open.is_empty() {
+            self.open_folders.insert(vec![open.to_string()]);
+            if let Some(i) = self.rows().iter().position(
+                |r| matches!(r, Row::Folder { path, .. } if path.len() == 1 && path[0] == open),
+            ) {
+                self.selected = i;
+                self.scroll_to_selected = true;
+            }
+        }
+    }
+
+    fn toggle_folder(&mut self, path: &[String]) {
+        if !self.open_folders.remove(path) {
+            self.open_folders.insert(path.to_vec());
+        } else {
+            // Closing a folder closes everything inside it too.
+            self.open_folders.retain(|p| !p.starts_with(path));
+        }
+    }
+
     /// Draw the menu into the current viewport.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        self.textures
+            .get_or_insert_with(|| shell_ui::TextureCache::new(&ctx, 4))
+            .begin_frame();
         self.poll_rescan();
         self.close_on_blur(&ctx);
         let rows = self.rows();
@@ -256,6 +370,9 @@ impl Menu {
         let mut to_launch: Option<PathBuf> = None;
         let mut to_pin: Option<PathBuf> = None;
         let mut to_reveal: Option<PathBuf> = None;
+        let mut to_toggle: Option<Vec<String>> = None;
+        let scroll_now = std::mem::take(&mut self.scroll_to_selected);
+        let arrows = ctx.input(|i| i.key_pressed(Key::ArrowDown) || i.key_pressed(Key::ArrowUp));
 
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
             // Search box (always focused, like Win7: just start typing).
@@ -291,6 +408,7 @@ impl Menu {
                     .clicked()
                 {
                     self.all_programs = !self.all_programs;
+                    self.open_folders.clear();
                     self.selected = 0;
                 }
                 ui.separator();
@@ -307,16 +425,30 @@ impl Menu {
                                     ui.label(RichText::new(*text).color(theme::MUTED).small());
                                     ui.add_space(2.0);
                                 }
-                                Row::App(app) => {
+                                Row::Folder { path, depth, open } => {
+                                    let name = path.last().map(String::as_str).unwrap_or("");
+                                    let resp =
+                                        folder_row(ui, name, *depth, *open, i == self.selected);
+                                    if i == self.selected && (scroll_now || arrows) {
+                                        resp.scroll_to_me(Some(Align::Center));
+                                    }
+                                    if resp.hovered() {
+                                        self.selected = i;
+                                    }
+                                    if resp.clicked() {
+                                        to_toggle = Some(path.clone());
+                                    }
+                                }
+                                Row::App { app, depth } => {
                                     let pinned = self.state.is_pinned(&app.path);
-                                    let resp = app_row(ui, app, i == self.selected);
-                                    if i == self.selected
-                                        && ctx.input(|inp| {
-                                            inp.key_pressed(Key::ArrowDown)
-                                                || inp.key_pressed(Key::ArrowUp)
-                                        })
-                                    {
-                                        resp.scroll_to_me(None);
+                                    // 24 pt icons; 64 px is sharp on Retina screens.
+                                    let icon = self
+                                        .textures
+                                        .as_mut()
+                                        .and_then(|t| t.get(&app.path, 64, shell_ui::Source::Icon));
+                                    let resp = app_row(ui, app, icon, *depth, i == self.selected);
+                                    if i == self.selected && (scroll_now || arrows) {
+                                        resp.scroll_to_me(Some(Align::Center));
                                     }
                                     if resp.hovered() {
                                         self.selected = i;
@@ -352,6 +484,9 @@ impl Menu {
             });
         });
 
+        if let Some(p) = to_toggle {
+            self.toggle_folder(&p);
+        }
         if let Some(p) = to_pin {
             self.state.toggle_pin(&p);
             self.save();
@@ -429,13 +564,70 @@ impl Menu {
     }
 }
 
-fn app_row(ui: &mut egui::Ui, app: &App, selected: bool) -> egui::Response {
-    let (rect, resp) =
+/// A folder in All Programs: folder icon, name and an open/closed arrow.
+fn folder_row(
+    ui: &mut egui::Ui,
+    name: &str,
+    depth: usize,
+    open: bool,
+    selected: bool,
+) -> egui::Response {
+    let (full, resp) =
         ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW_HEIGHT), Sense::click());
     let p = ui.painter();
     if selected {
         p.rect(
-            rect,
+            full,
+            3.0,
+            theme::hover(),
+            egui::Stroke::new(1.0, theme::hover_stroke()),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let rect = full.with_min_x(full.left() + depth as f32 * INDENT);
+    let icon = egui::Rect::from_center_size(
+        egui::pos2(rect.left() + 20.0, rect.center().y),
+        Vec2::splat(24.0),
+    );
+    shell_ui::icons::paint_kind(p, icon, shell_core::filekind::Kind::Folder, "");
+    let text_rect = rect
+        .with_min_x(rect.left() + 40.0)
+        .with_max_x(full.right() - 20.0);
+    let galley = p.layout(
+        name.to_string(),
+        egui::FontId::proportional(14.0),
+        theme::TEXT,
+        text_rect.width().max(10.0),
+    );
+    p.with_clip_rect(text_rect).galley(
+        egui::pos2(text_rect.left(), rect.center().y - galley.size().y / 2.0),
+        galley,
+        theme::TEXT,
+    );
+    p.text(
+        egui::pos2(full.right() - 10.0, full.center().y),
+        egui::Align2::CENTER_CENTER,
+        if open { "▾" } else { "▸" },
+        egui::FontId::proportional(12.0),
+        theme::MUTED,
+    );
+    resp
+}
+
+fn app_row(
+    ui: &mut egui::Ui,
+    app: &App,
+    icon_tex: Option<egui::TextureHandle>,
+    depth: usize,
+    selected: bool,
+) -> egui::Response {
+    let (full, resp) =
+        ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW_HEIGHT), Sense::click());
+    let rect = full.with_min_x(full.left() + depth as f32 * INDENT);
+    let p = ui.painter();
+    if selected {
+        p.rect(
+            full,
             3.0,
             theme::hover(),
             egui::Stroke::new(1.0, theme::hover_stroke()),
@@ -446,21 +638,31 @@ fn app_row(ui: &mut egui::Ui, app: &App, selected: bool) -> egui::Response {
         egui::pos2(rect.left() + 20.0, rect.center().y),
         Vec2::splat(24.0),
     );
-    p.rect_filled(icon, 4.0, theme::tile_color(&app.name));
-    let initial = app
-        .name
-        .chars()
-        .next()
-        .unwrap_or('?')
-        .to_uppercase()
-        .to_string();
-    p.text(
-        icon.center(),
-        egui::Align2::CENTER_CENTER,
-        initial,
-        egui::FontId::proportional(14.0),
-        Color32::WHITE,
-    );
+    if let Some(tex) = icon_tex {
+        p.image(
+            tex.id(),
+            icon,
+            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            Color32::WHITE,
+        );
+    } else {
+        // Until the real icon arrives (or if the OS has none): a letter tile.
+        p.rect_filled(icon, 4.0, theme::tile_color(&app.name));
+        let initial = app
+            .name
+            .chars()
+            .next()
+            .unwrap_or('?')
+            .to_uppercase()
+            .to_string();
+        p.text(
+            icon.center(),
+            egui::Align2::CENTER_CENTER,
+            initial,
+            egui::FontId::proportional(14.0),
+            Color32::WHITE,
+        );
+    }
     let text_rect = rect
         .with_min_x(rect.left() + 40.0)
         .shrink2(Vec2::new(0.0, 0.0));
