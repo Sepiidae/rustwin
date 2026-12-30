@@ -1,0 +1,121 @@
+// Draws rustwin's app icons as 1024×1024 PNGs with Core Graphics.
+//   swift scripts/icons/draw.swift OUT_DIR
+// scripts/make-icons.sh turns them into .icns (macOS) and .ico (Windows).
+import AppKit
+
+let size: CGFloat = 1024
+
+func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
+    CGColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255,
+            green: CGFloat((hex >> 8) & 0xff) / 255,
+            blue: CGFloat(hex & 0xff) / 255, alpha: alpha)
+}
+
+func gradient(_ ctx: CGContext, _ path: CGPath, _ top: CGColor, _ bottom: CGColor,
+              from: CGFloat = size, to: CGFloat = 0) {
+    ctx.saveGState()
+    ctx.addPath(path)
+    ctx.clip()
+    let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                       colors: [top, bottom] as CFArray, locations: [0, 1])!
+    ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: from), end: CGPoint(x: 0, y: to), options: [])
+    ctx.restoreGState()
+}
+
+/// The macOS app-icon tile: an 824 pt rounded square centred on the canvas,
+/// with a soft drop shadow.
+func tile(_ ctx: CGContext, top: CGColor, bottom: CGColor) -> CGPath {
+    let inset: CGFloat = 100
+    let rect = CGRect(x: inset, y: inset, width: size - 2 * inset, height: size - 2 * inset)
+    let path = CGPath(roundedRect: rect, cornerWidth: 185, cornerHeight: 185, transform: nil)
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: color(0x000000, 0.35))
+    ctx.addPath(path)
+    ctx.setFillColor(bottom)
+    ctx.fillPath()
+    ctx.restoreGState()
+    gradient(ctx, path, top, bottom, from: rect.maxY, to: rect.minY)
+    return path
+}
+
+/// A glassy highlight over the top half of `clip`, like Windows 7's orb.
+func gloss(_ ctx: CGContext, _ clip: CGPath, alpha: CGFloat) {
+    ctx.saveGState()
+    ctx.addPath(clip)
+    ctx.clip()
+    let shine = CGPath(ellipseIn: CGRect(x: 40, y: 560, width: size - 80, height: 620), transform: nil)
+    gradient(ctx, shine, color(0xffffff, alpha), color(0xffffff, 0.02), from: 1000, to: 560)
+    ctx.restoreGState()
+}
+
+func render(_ name: String, to dir: String, _ draw: (CGContext) -> Void) {
+    let ctx = CGContext(data: nil, width: Int(size), height: Int(size), bitsPerComponent: 8,
+                        bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    draw(ctx)
+    let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+    let png = rep.representation(using: .png, properties: [:])!
+    try! png.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+}
+
+let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "."
+
+// Start menu: the Start button's 3×3 dots on a glossy blue tile.
+render("startmenu", to: out) { ctx in
+    let t = tile(ctx, top: color(0x3D8BEA), bottom: color(0x0B2F78))
+    // Dots, with a faint glow.
+    let dot: CGFloat = 132, gap: CGFloat = 70
+    let span = 3 * dot + 2 * gap
+    let origin = (size - span) / 2
+    ctx.saveGState()
+    ctx.setShadow(offset: .zero, blur: 30, color: color(0x9FD0FF, 0.8))
+    ctx.setFillColor(color(0xffffff))
+    for row in 0..<3 {
+        for col in 0..<3 {
+            let r = CGRect(x: origin + CGFloat(col) * (dot + gap),
+                           y: origin + CGFloat(row) * (dot + gap), width: dot, height: dot)
+            ctx.addPath(CGPath(roundedRect: r, cornerWidth: 34, cornerHeight: 34, transform: nil))
+        }
+    }
+    ctx.fillPath()
+    ctx.restoreGState()
+    gloss(ctx, t, alpha: 0.38)
+}
+
+// Explorer: a manila folder on a sky-blue tile.
+render("explorer", to: out) { ctx in
+    let t = tile(ctx, top: color(0x7CC4F8), bottom: color(0x1F6FC9))
+    // Back of the folder, with its tab.
+    let back = CGMutablePath()
+    back.move(to: CGPoint(x: 230, y: 300))
+    back.addLine(to: CGPoint(x: 230, y: 700))
+    back.addArc(tangent1End: CGPoint(x: 230, y: 740), tangent2End: CGPoint(x: 270, y: 740), radius: 34)
+    back.addLine(to: CGPoint(x: 420, y: 740))
+    back.addLine(to: CGPoint(x: 470, y: 690))
+    back.addLine(to: CGPoint(x: 760, y: 690))
+    back.addArc(tangent1End: CGPoint(x: 794, y: 690), tangent2End: CGPoint(x: 794, y: 650), radius: 34)
+    back.addLine(to: CGPoint(x: 794, y: 300))
+    back.closeSubpath()
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 26, color: color(0x0A2A5A, 0.45))
+    ctx.addPath(back)
+    ctx.setFillColor(color(0xE39B2D))
+    ctx.fillPath()
+    ctx.restoreGState()
+    // A sheet of paper peeking out.
+    let paper = CGPath(roundedRect: CGRect(x: 280, y: 380, width: 464, height: 300),
+                       cornerWidth: 18, cornerHeight: 18, transform: nil)
+    ctx.addPath(paper)
+    ctx.setFillColor(color(0xFBFDFF))
+    ctx.fillPath()
+    // Front of the folder.
+    let front = CGPath(roundedRect: CGRect(x: 210, y: 270, width: 604, height: 340),
+                       cornerWidth: 38, cornerHeight: 38, transform: nil)
+    gradient(ctx, front, color(0xFFDE7A), color(0xF2AE36), from: 610, to: 270)
+    // Highlight along the front's top edge.
+    ctx.addPath(CGPath(roundedRect: CGRect(x: 236, y: 582, width: 552, height: 10),
+                       cornerWidth: 5, cornerHeight: 5, transform: nil))
+    ctx.setFillColor(color(0xffffff, 0.55))
+    ctx.fillPath()
+    gloss(ctx, t, alpha: 0.22)
+}

@@ -181,6 +181,12 @@ impl Properties {
             .with_title(self.title())
             .with_inner_size([400.0, 520.0])
             .with_resizable(false);
+        // Screenshot runs: stay on top, since macOS stops drawing covered windows.
+        let builder = if self.devshot.active() {
+            builder.with_always_on_top()
+        } else {
+            builder
+        };
         ctx.show_viewport_immediate(
             ViewportId::from_hash_of(("properties", self.id)),
             builder,
