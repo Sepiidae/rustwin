@@ -69,7 +69,9 @@ brings the button back.
 
 - The left side lists your **pinned** apps, then the ones you opened
   **recently**.
-- **All Programs** lists every installed app, A to Z.
+- **All Programs** lists every installed app, A to Z, followed by **folders**.
+  Click a folder (or press **Enter** or **→**) to open it in place, and again
+  (or **←**) to close it. See [Organizing with folders](#organizing-with-folders).
 - **Just type** to search. Matching is fuzzy, so `vsc` finds *Visual Studio
   Code* and `cal` finds *Calendar* and *Calculator*.
 - **↑/↓** move the highlight, **Enter** opens the highlighted app, and **Esc**
@@ -78,6 +80,27 @@ brings the button back.
 - The menu closes when you click anywhere else.
 
 ![Searching for "cal"](screenshots/start-menu-search.png)
+
+### Organizing with folders
+
+All Programs mirrors the folders your apps are installed in, so you organize the
+menu by organizing those folders:
+
+| OS | Folders that appear in All Programs |
+|---|---|
+| macOS | Subfolders of `/Applications`, `~/Applications` and `/System/Applications`, for example **Utilities** |
+| Windows | Subfolders of the Start Menu's `Programs` folders, for example **Accessories** or a folder an installer created |
+
+Folders with the same name merge, so Apple's Utilities and your own
+`/Applications/Utilities` appear as one **Utilities** folder. To group apps,
+make a folder and move apps or shortcuts into it. On macOS, use Finder:
+**File → New Folder** inside Applications. On Windows, open
+`%APPDATA%\Microsoft\Windows\Start Menu\Programs`. The menu picks up the
+change the next time it opens.
+
+**Search ignores folders**: typing finds an app wherever it lives.
+
+![All Programs with the Utilities folder open](screenshots/start-menu-folders.png)
 
 The right side opens your Documents, Pictures, Music, Downloads and home
 folders, Applications (macOS) and System Settings / Control Panel. **Shut down**

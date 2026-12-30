@@ -22,9 +22,14 @@ menus and the menu bar.
 Open it from the round **Start button**, with **Alt+Space** (Option+Space on
 macOS), or by running it again. Type to search fuzzily (`vsc` finds *Visual
 Studio Code*), pin your favourites, and reach your folders from the right side.
+**All Programs** shows apps in their folders (Utilities, vendor folders,
+your own), so organizing Applications or the Windows Start Menu folder
+organizes the menu; search ignores folders.
 
 <p align="center">
   <img src="docs/screenshots/start-menu-search.png" alt="Fuzzy search in the start menu" width="300">
+  &nbsp;
+  <img src="docs/screenshots/start-menu-folders.png" alt="All Programs with the Utilities folder open" width="300">
 </p>
 
 ### Explorer
@@ -70,6 +75,7 @@ cargo run --release -p explorer -- ~/Documents
 ```sh
 RUSTWIN_SCREENSHOT=out.png RUSTWIN_QUERY=term cargo run -p startmenu
 scripts/screenshots.sh   # regenerate docs/screenshots/ from a demo home folder
+scripts/make-icons.sh    # regenerate assets/icons/ (app icons) from scripts/icons/draw.swift
 ```
 
 `RUSTWIN_SCREENSHOT` renders the app, saves a PNG of its own window (and nothing
@@ -110,7 +116,6 @@ Linking from macOS needs a MinGW toolchain (`brew install mingw-w64`). The simpl
 
 ## Known gaps / next steps
 
-- Start menu app icons are coloured letter tiles; Explorer already shows real system icons, and the start menu will follow.
 - Opening the menu with the bare Windows key needs a low-level keyboard hook; it will come with `desktop`. Until then, use the shortcut.
 - Search covers app names only; searching files is planned.
 

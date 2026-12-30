@@ -80,6 +80,7 @@ mod tests {
             .map(|n| App {
                 name: n.to_string(),
                 path: n.into(),
+                folder: Vec::new(),
             })
             .collect()
     }

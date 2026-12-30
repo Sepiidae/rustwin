@@ -9,6 +9,6 @@ pub mod launch;
 pub mod search;
 pub mod store;
 
-pub use apps::{App, discover_apps};
+pub use apps::{App, Folder, discover_apps};
 pub use search::{score, search};
 pub use store::{State, Store};

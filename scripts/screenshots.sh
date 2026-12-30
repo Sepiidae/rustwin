@@ -95,9 +95,14 @@ cat >"$cfg/startmenu.json" <<'EOF'
  "hotkey":"Alt+Space","button_pos":null,"show_button":true}
 EOF
 
+# A capture can stall if macOS stops drawing the window (e.g. display asleep);
+# give up after two minutes when coreutils' timeout is available.
+limit=()
+if command -v timeout >/dev/null; then limit=(timeout 120); fi
+
 run() {
-  env -i PATH="$PATH" HOME="$home" USER=Alex USERNAME=Alex LANG=en_US.UTF-8 \
-    RUSTWIN_DEMO=1 RUSTWIN_INSTANCE_PORT=47999 RUSTWIN_SCREENSHOT_FRAMES=120 \
+  "${limit[@]}" env -i PATH="$PATH" HOME="$home" USER=Alex USERNAME=Alex LANG=en_US.UTF-8 \
+    RUSTWIN_DEMO=1 RUSTWIN_INSTANCE_PORT=47999 RUSTWIN_SCREENSHOT_FRAMES=300 \
     RUSTWIN_APP_DIRS="/System/Applications:/System/Applications/Utilities" \
     "$@" >/dev/null 2>&1 || { echo "failed: $*" >&2; return 1; }
 }
@@ -109,6 +114,8 @@ shot() { # name, then the command with its env
 
 shot start-menu.png        RUSTWIN_SCREENSHOT="$out/start-menu.png" "$bin/startmenu"
 shot start-menu-search.png RUSTWIN_SCREENSHOT="$out/start-menu-search.png" RUSTWIN_QUERY=cal "$bin/startmenu"
+shot start-menu-folders.png RUSTWIN_SCREENSHOT="$out/start-menu-folders.png" RUSTWIN_ALL_PROGRAMS=Utilities \
+                           RUSTWIN_APP_DIRS=/System/Applications "$bin/startmenu"
 shot start-button.png      RUSTWIN_SCREENSHOT_BUTTON="$out/start-button.png" "$bin/startmenu"
 shot explorer-details.png  RUSTWIN_SCREENSHOT="$out/explorer-details.png" RUSTWIN_SELECT="Project plan.txt" \
                            "$bin/explorer" "$docs"
