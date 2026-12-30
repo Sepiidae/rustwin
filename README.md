@@ -20,7 +20,8 @@ menus and the menu bar.
 ### Start menu
 
 Open it from the round **Start button**, with **Alt+Space** (Option+Space on
-macOS), or by running it again. Type to search fuzzily (`vsc` finds *Visual
+macOS), or by running it again. On macOS it stays in the Dock while running, and
+clicking its Dock icon opens the menu. Type to search fuzzily (`vsc` finds *Visual
 Studio Code*), pin your favourites, and reach your folders from the right side.
 **All Programs** shows apps in their folders (Utilities, vendor folders,
 your own), so organizing Applications or the Windows Start Menu folder

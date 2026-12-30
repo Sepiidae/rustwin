@@ -43,6 +43,8 @@ pub struct Menu {
     pub sticky: bool,
     /// "Shut down…" was clicked: asking for confirmation before shutting down.
     pub confirm_shutdown: bool,
+    /// The global shortcut as shown to people ("⌥Space"), if one is active.
+    pub hotkey_label: Option<String>,
     error: Option<String>,
 }
 
@@ -119,6 +121,7 @@ impl Menu {
             closed_by_blur: false,
             sticky: false,
             confirm_shutdown: false,
+            hotkey_label: None,
             quit_requested: false,
             error: None,
         }
@@ -337,6 +340,35 @@ impl Menu {
         }
     }
 
+    /// How to open the menu again, until dismissed: an app that runs in
+    /// the background should say how to reach it.
+    fn tip(&mut self, ui: &mut egui::Ui) {
+        let text = tip_text(self.hotkey_label.as_deref());
+        egui::Frame::new()
+            .fill(theme::TIP_BG)
+            .stroke(egui::Stroke::new(1.0, theme::hover_stroke()))
+            .corner_radius(4.0)
+            .inner_margin(egui::Margin::same(8))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(
+                    RichText::new("Open this menu anytime")
+                        .strong()
+                        .color(theme::TEXT),
+                );
+                ui.label(RichText::new(text).color(theme::TEXT).size(12.5));
+                // A fixed-height row, so it doesn't stretch the tip.
+                let row = Vec2::new(ui.available_width(), 24.0);
+                ui.allocate_ui_with_layout(row, Layout::right_to_left(Align::Center), |ui| {
+                    if ui.button("Got it").clicked() {
+                        self.state.tip_dismissed = true;
+                        self.save();
+                    }
+                });
+            });
+        ui.add_space(6.0);
+    }
+
     fn toggle_folder(&mut self, path: &[String]) {
         if !self.open_folders.remove(path) {
             self.open_folders.insert(path.to_vec());
@@ -427,6 +459,9 @@ impl Menu {
             }
 
             ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                if !self.state.tip_dismissed && self.query.is_empty() && !self.all_programs {
+                    self.tip(ui);
+                }
                 egui::ScrollArea::vertical()
                     .auto_shrink(false)
                     .show(ui, |ui| {
@@ -768,6 +803,29 @@ fn paint_gradient(p: &egui::Painter, rect: egui::Rect, top: Color32, bottom: Col
     p.add(mesh);
 }
 
+/// The ways to open the menu, for the tip.
+fn tip_text(hotkey: Option<&str>) -> String {
+    let mut ways = Vec::new();
+    if cfg!(target_os = "macos") {
+        ways.push("click Rustwin Start Menu in the Dock".to_string());
+    }
+    ways.push("click the Start button".to_string());
+    if let Some(k) = hotkey {
+        ways.push(format!("press {k}"));
+    }
+    let last = ways.pop().unwrap_or_default();
+    let text = if ways.is_empty() {
+        last
+    } else {
+        format!("{}, or {last}", ways.join(", "))
+    };
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(c) => format!("{}{}.", c.to_uppercase(), chars.as_str()),
+        None => text,
+    }
+}
+
 fn whoami() -> String {
     std::env::var("USERNAME")
         .or_else(|_| std::env::var("USER"))
@@ -797,4 +855,24 @@ fn places() -> Vec<(&'static str, Option<PathBuf>)> {
         v.push(("Home", home));
     }
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tip_text;
+
+    #[test]
+    fn tip_lists_every_way_to_open_the_menu() {
+        let t = tip_text(Some("⌥Space"));
+        assert!(t.starts_with(if cfg!(target_os = "macos") {
+            "Click Rustwin"
+        } else {
+            "Click the Start"
+        }));
+        assert!(t.ends_with(", or press ⌥Space."));
+        assert!(
+            tip_text(None).ends_with("click the Start button.")
+                || tip_text(None) == "Click the Start button."
+        );
+    }
 }

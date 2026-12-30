@@ -52,11 +52,12 @@ fn main() -> eframe::Result {
             .with_always_on_top()
             .with_taskbar(false),
         event_loop_builder: Some(Box::new(|_builder| {
-            // No Dock icon or menu bar: this is part of the shell, not an app.
+            // A regular app on macOS: its Dock icon shows it's running, and
+            // clicking the icon opens the menu (see `dock_clicks`).
             #[cfg(target_os = "macos")]
             {
                 use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
-                _builder.with_activation_policy(ActivationPolicy::Accessory);
+                _builder.with_activation_policy(ActivationPolicy::Regular);
             }
         })),
         ..Default::default()
@@ -76,6 +77,8 @@ struct Shell {
     open: bool,
     hotkey: Option<hotkey::Hotkey>,
     toggles: Receiver<()>,
+    /// Clicks on the Dock icon (macOS), handled like Start-button clicks.
+    dock_clicks: Receiver<()>,
     placed: bool,
     /// The show/hide state last applied to the button window.
     button_applied: Option<bool>,
@@ -91,9 +94,13 @@ struct Shell {
 impl Shell {
     fn new(cc: &eframe::CreationContext<'_>, toggles: Receiver<()>) -> Self {
         theme::apply(&cc.egui_ctx);
-        let menu = menu::Menu::new();
+        let mut menu = menu::Menu::new();
+        let screenshot_run = std::env::var_os("RUSTWIN_SCREENSHOT").is_some()
+            || std::env::var_os("RUSTWIN_SCREENSHOT_BUTTON").is_some();
         let hotkey = match menu.state.hotkey.trim() {
             "" => None,
+            // Screenshot runs don't take the shortcut from a running copy.
+            _ if screenshot_run => None,
             spec => match hotkey::Hotkey::register(spec, &cc.egui_ctx) {
                 Ok(h) => Some(h),
                 Err(e) => {
@@ -102,6 +109,18 @@ impl Shell {
                 }
             },
         };
+
+        menu.hotkey_label = hotkey.as_ref().map(|h| h.label.clone());
+        if screenshot_run && !menu.state.hotkey.trim().is_empty() {
+            menu.hotkey_label = Some(hotkey::display(&menu.state.hotkey));
+        }
+
+        let (dock_tx, dock_clicks) = mpsc::channel();
+        let ctx = cc.egui_ctx.clone();
+        shell_ui::dock::on_reopen(Box::new(move || {
+            let _ = dock_tx.send(());
+            ctx.request_repaint();
+        }));
 
         let screenshot = std::env::var_os("RUSTWIN_SCREENSHOT")
             .map(|p| (PathBuf::from(p), true))
@@ -113,12 +132,19 @@ impl Shell {
             open: false,
             hotkey,
             toggles,
+            dock_clicks,
             placed: false,
             button_applied: None,
             blur_closed_at: None,
             screenshot,
             frames: 0,
         };
+        // Opening the app opens the menu on macOS, so starting it from the
+        // Dock, Launchpad or Spotlight visibly does something. (On Windows it
+        // starts with the session, where a menu popping up would be in the way.)
+        if shell.screenshot.is_none() && cfg!(target_os = "macos") {
+            shell.set_open(&cc.egui_ctx, true);
+        }
         if let Some((_, true)) = shell.screenshot {
             shell.menu.sticky = true;
             shell.set_open(&cc.egui_ctx, true);
@@ -277,7 +303,8 @@ impl eframe::App for Shell {
             self.menu.state.show_button = false;
             self.menu.save();
         }
-        if resp.clicked {
+        let dock_clicked = self.dock_clicks.try_iter().count() > 0;
+        if resp.clicked || dock_clicked {
             let just_blurred = self
                 .blur_closed_at
                 .is_some_and(|t| t.elapsed() < Duration::from_millis(350));

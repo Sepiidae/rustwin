@@ -54,11 +54,15 @@ To start the start menu automatically, add **Rustwin Start Menu** under
 
 | How | Details |
 |---|---|
+| **Dock icon** (macOS) | While it runs, **Rustwin Start Menu** stays in the Dock. Click the icon to open or close the menu. Opening the app from the Dock, Launchpad or Spotlight also opens the menu. |
 | **Start button** | The round button in the bottom-left corner of the screen. It stays on top of other windows and glows when you point at it. |
 | **Keyboard shortcut** | **Alt+Space** on Windows, **Option+Space** on macOS, from any app. |
 | **Run it again** | Opening the app while it's already running opens or closes the menu, so a Dock icon, taskbar pin or launcher works too. |
 
 ![The Start button](screenshots/start-button.png)
+
+Until you click **Got it**, the menu shows a tip at the top listing these ways
+to open it.
 
 **Drag** the Start button to move it; the position is remembered. If it's in
 your way, **right-click** it, or choose **Hide Start button** in the menu, to

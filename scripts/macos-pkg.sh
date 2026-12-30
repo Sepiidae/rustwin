@@ -25,8 +25,10 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$out"
 
 # bin | app name | bundle id suffix | background-only (no Dock icon)
+# The start menu shows in the Dock so people can see it's running and click
+# the icon to open the menu.
 apps=(
-  "startmenu|Rustwin Start Menu|startmenu|true"
+  "startmenu|Rustwin Start Menu|startmenu|false"
   "explorer|Rustwin Explorer|explorer|false"
 )
 
