@@ -1,8 +1,9 @@
 # rustwin
 
 A fast replacement for the Windows shell, written in Rust: a Windows 7–style
-**start menu** and file manager (**Explorer**). On macOS they run alongside
-Finder and the Dock as a quick launcher and a second file manager. Everything is
+**start menu**, file manager (**Explorer**) and **Task Manager**. On macOS they run
+alongside Finder and the Dock as a quick launcher, a second file manager and a
+process viewer. Everything is
 drawn on the GPU with [egui](https://github.com/emilk/egui), with no WebView. On
 macOS, Explorer uses the system font, your accent colour, native right-click
 menus and the menu bar.
@@ -51,6 +52,19 @@ You can rename, or set Read-only (and Hidden, on Windows).
   <img src="docs/screenshots/properties.png" alt="Properties of a folder" width="360">
 </p>
 
+### Task Manager
+
+The Windows 7 Task Manager: **Applications** (switch to or close windows),
+**Processes** (CPU, memory, disk read/write; end a process or a whole tree;
+open its file location) and **Performance** (CPU per core, memory, disk active
+and response time, network). Disk figures are real ones read from the OS; the
+per-process I/O Wait column appears only on Linux, the one system that records it.
+
+<p align="center">
+  <img src="docs/screenshots/taskmgr-processes.png" alt="Task Manager processes" width="400">
+  <img src="docs/screenshots/taskmgr-performance.png" alt="Task Manager performance graphs" width="400">
+</p>
+
 See the **[user manual](docs/manual.md)** for everything else: installing, all
 the shortcuts, settings and troubleshooting.
 
@@ -62,6 +76,7 @@ the shortcuts, settings and troubleshooting.
 | `crates/shell-ui` | ✅ | Shared drawing: system icons and thumbnails, native menus, the platform look |
 | `crates/startmenu` | ✅ | The start menu |
 | `crates/explorer` | ✅ | The file manager |
+| `crates/taskmgr` | ✅ | The Task Manager |
 | `crates/desktop` | in progress | The desktop and taskbar on Windows; a dock-style launcher on macOS |
 
 ## Running from source
@@ -69,6 +84,7 @@ the shortcuts, settings and troubleshooting.
 ```sh
 cargo run --release -p startmenu
 cargo run --release -p explorer -- ~/Documents
+cargo run --release -p taskmgr
 ```
 
 ### Developer aids
@@ -90,10 +106,10 @@ no personal details end up in the images.
 Each [GitHub Release](../../releases) has:
 
 - `rustwin-vX.Y.Z-macos.pkg`: installer for macOS 11+ (universal: Apple silicon and Intel).
-  It puts **Rustwin Start Menu** and **Rustwin Explorer** in /Applications, clears the
-  quarantine flag so both open normally, and starts the start menu.
-- `rustwin-vX.Y.Z-macos.zip`: the same two apps, without the installer.
-- `rustwin-vX.Y.Z-windows-x64.zip`: `startmenu.exe` and `explorer.exe`.
+  It puts **Rustwin Start Menu**, **Rustwin Explorer** and **Rustwin Task Manager** in
+  /Applications, clears the quarantine flag so they open normally, and starts the start menu.
+- `rustwin-vX.Y.Z-macos.zip`: the same three apps, without the installer.
+- `rustwin-vX.Y.Z-windows-x64.zip`: `startmenu.exe`, `explorer.exe` and `taskmgr.exe`.
 
 The installer isn't signed with an Apple Developer ID yet, so macOS blocks it the first
 time you open it. Allow it once in **System Settings → Privacy & Security → Open Anyway**;
@@ -101,7 +117,7 @@ after that nothing else needs approving. (Or download it from Terminal, which sk
 quarantine flag: `curl -LO <pkg url> && open rustwin-*.pkg`.)
 
 If you use the zip instead, clear the flag yourself after unzipping:
-`xattr -dr com.apple.quarantine "Rustwin Start Menu.app" "Rustwin Explorer.app"`.
+`xattr -dr com.apple.quarantine "Rustwin Start Menu.app" "Rustwin Explorer.app" "Rustwin Task Manager.app"`.
 
 Maintainers can build the installer locally with
 `scripts/macos-pkg.sh VERSION OUT_DIR aarch64-apple-darwin x86_64-apple-darwin`

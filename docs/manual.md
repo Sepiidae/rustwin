@@ -1,7 +1,7 @@
 # rustwin user manual
 
-rustwin is a set of shell apps written in Rust: a **start menu** and a file
-manager, **Explorer**, both modelled on Windows 7. On Windows they're meant to
+rustwin is a set of shell apps written in Rust: a **start menu**, a file
+manager (**Explorer**) and a **Task Manager**, all modelled on Windows 7. On Windows they're meant to
 replace the built-in shell. On macOS they run alongside Finder and the Dock as a
 quick launcher and a second file manager.
 
@@ -12,6 +12,7 @@ the system font and accent colour.
 - [Start menu](#start-menu)
 - [Explorer](#explorer)
 - [Properties](#properties)
+- [Task Manager](#task-manager)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Settings files](#settings-files)
 - [Troubleshooting](#troubleshooting)
@@ -30,8 +31,9 @@ Download the newest release from the
    software, because it isn't signed with an Apple Developer ID yet. Open
    **System Settings → Privacy & Security**, scroll down and click
    **Open Anyway**, then open the package again.
-3. Click through the installer. It puts **Rustwin Start Menu** and **Rustwin
-   Explorer** in /Applications, clears the quarantine flag so both open without
+3. Click through the installer. It puts **Rustwin Start Menu**, **Rustwin
+   Explorer** and **Rustwin Task Manager** in /Applications, clears the
+   quarantine flag so they open without
    further prompts, and starts the start menu.
 
 To start the start menu automatically, add **Rustwin Start Menu** under
@@ -222,6 +224,41 @@ and **OK** saves and closes it.
 
 ---
 
+## Task Manager
+
+Open **Rustwin Task Manager** from /Applications (macOS) or run `taskmgr.exe`
+(Windows). It has three tabs.
+
+**Applications** lists the apps with windows. **Switch To** (or double-click,
+or Enter) brings one to the front; **End Task** (or Delete) asks it to quit,
+the same as quitting it normally. Right-click → **Go To Process** shows it on
+the Processes tab.
+
+![Task Manager processes](screenshots/taskmgr-processes.png)
+
+**Processes** lists your processes with CPU, memory and how fast each is
+reading from and writing to disk. Tick **Show processes from all users** to
+include system ones. Click a column header to sort, type in the search box to
+filter. **End Process** (or Delete) stops the selected process after you
+confirm; right-click for **End Process Tree** (it and everything it started)
+and **Open File Location**. On Linux there's also an **I/O Wait** column: the
+share of time the process spent waiting for the disk. macOS and Windows don't
+record that per process, so the column only appears where the numbers are real.
+
+![Task Manager performance](screenshots/taskmgr-performance.png)
+
+**Performance** graphs CPU (one per core, or all together from **View → CPU
+History**), memory, network, and the disk's **active time** (how busy it is)
+and **response time** (how long a read or write takes on average). The Disk
+box also shows queue length on Windows and Linux, and CPU I/O wait on Linux,
+where it's drawn in yellow on the combined CPU graph.
+
+**View → Update Speed** sets how often the figures refresh (High 0.5 s,
+Normal 1 s, Low 4 s, or Paused); **⌘R** / **Ctrl+R** refreshes once.
+**Options → Always On Top** keeps the window above others.
+
+---
+
 ## Keyboard shortcuts
 
 On Windows, use **Ctrl** where macOS uses **⌘**.
@@ -256,6 +293,17 @@ On Windows, use **Ctrl** where macOS uses **⌘**.
 | ⌘⇧. | | Show hidden files |
 | ⌘W | | Close window |
 | Esc | Esc | Clear the selection |
+
+### Task Manager
+
+| macOS | Windows | Action |
+|---|---|---|
+| ⌘1 ⌘2 ⌘3 | Ctrl+1 2 3 | Applications, Processes, Performance |
+| ⌘R | Ctrl+R | Refresh now |
+| ↑ ↓ | ↑ ↓ | Move the selection |
+| Enter | Enter | Switch to the selected app |
+| Delete / ⌫ | Delete | End the selected task or process |
+| ⌘W | Ctrl+W | Close window |
 
 ---
 

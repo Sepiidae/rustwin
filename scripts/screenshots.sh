@@ -12,7 +12,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 out="$root/docs/screenshots"
 mkdir -p "$out"
 
-cargo build -q -p startmenu -p explorer --manifest-path "$root/Cargo.toml"
+cargo build -q -p startmenu -p explorer -p taskmgr --manifest-path "$root/Cargo.toml"
 bin="$root/target/debug"
 
 work=$(mktemp -d)
@@ -125,3 +125,5 @@ shot explorer-pictures.png RUSTWIN_SCREENSHOT="$out/explorer-pictures.png" RUSTW
                            "$bin/explorer" "$home/Pictures"
 shot properties.png        RUSTWIN_SCREENSHOT_PROPS="$out/properties.png" RUSTWIN_PROPERTIES="$docs" \
                            "$bin/explorer" "$docs"
+shot taskmgr-processes.png RUSTWIN_SCREENSHOT="$out/taskmgr-processes.png" RUSTWIN_TAB=processes "$bin/taskmgr"
+shot taskmgr-performance.png RUSTWIN_SCREENSHOT="$out/taskmgr-performance.png" RUSTWIN_TAB=performance "$bin/taskmgr"
