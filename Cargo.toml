@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/shell-core", "crates/shell-ui", "crates/startmenu", "crates/explorer", "crates/taskmgr", "crates/diskusage", "crates/desktop"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/Sepiidae/rustwin"
