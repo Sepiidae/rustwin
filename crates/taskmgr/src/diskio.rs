@@ -67,7 +67,7 @@ impl Rates {
         };
         Self {
             active: Some((busy / secs * 100.0).clamp(0.0, 100.0) as f32),
-            response_ms: (ops > 0).then(|| (op_time / ops as f64 * 1000.0) as f32),
+            response_ms: (ops > 0).then_some((op_time / ops as f64 * 1000.0) as f32),
             queue: b.queue.map(|q| q as f32),
             iowait,
         }
