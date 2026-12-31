@@ -13,7 +13,7 @@ mkdir -p "$out"
 
 swift "$root/scripts/icons/draw.swift" "$work"
 
-for name in startmenu explorer taskmgr; do
+for name in startmenu explorer taskmgr diskusage; do
   src="$work/$name.png"
   set_dir="$work/$name.iconset"
   mkdir "$set_dir"

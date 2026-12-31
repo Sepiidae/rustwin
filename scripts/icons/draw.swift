@@ -172,3 +172,47 @@ render("taskmgr", to: out) { ctx in
     ctx.restoreGState()
     gloss(ctx, t, alpha: 0.18)
 }
+
+// Disk Usage: a two-ring sunburst on a deep teal tile.
+render("diskusage", to: out) { ctx in
+    let t = tile(ctx, top: color(0x2E8C9A), bottom: color(0x0F3B47))
+    let c = CGPoint(x: size / 2, y: size / 2 - 6)
+    // Angles clockwise from the top, as fractions of a turn.
+    func arc(_ r0: CGFloat, _ r1: CGFloat, _ a0: CGFloat, _ a1: CGFloat, _ fill: CGColor) {
+        let toCG = { (a: CGFloat) in CGFloat.pi / 2 - a * 2 * CGFloat.pi }
+        let p = CGMutablePath()
+        p.addArc(center: c, radius: r1, startAngle: toCG(a0), endAngle: toCG(a1), clockwise: true)
+        p.addArc(center: c, radius: r0, startAngle: toCG(a1), endAngle: toCG(a0), clockwise: false)
+        p.closeSubpath()
+        ctx.addPath(p)
+        ctx.setFillColor(fill)
+        ctx.fillPath()
+        ctx.addPath(p)
+        ctx.setStrokeColor(color(0xFFFFFF))
+        ctx.setLineWidth(8)
+        ctx.strokePath()
+    }
+    // White backing disc with a shadow.
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: color(0x000000, 0.45))
+    ctx.addEllipse(in: CGRect(x: c.x - 330, y: c.y - 330, width: 660, height: 660))
+    ctx.setFillColor(color(0xFFFFFF))
+    ctx.fillPath()
+    ctx.restoreGState()
+    let inner: [(CGFloat, CGFloat, UInt32)] = [
+        (0.00, 0.42, 0xC0392B), (0.42, 0.66, 0x2E9E44), (0.66, 0.84, 0x3D5AFE), (0.84, 1.00, 0xF1C40F),
+    ]
+    for (a0, a1, col) in inner { arc(120, 215, a0, a1, color(col)) }
+    let outer: [(CGFloat, CGFloat, UInt32)] = [
+        (0.00, 0.20, 0xE06655), (0.20, 0.33, 0xE88A7C), (0.33, 0.42, 0xF0ADA3),
+        (0.42, 0.55, 0x5CC46E), (0.55, 0.63, 0x8BD897),
+        (0.66, 0.78, 0x7489FF), (0.78, 0.84, 0xA4B2FF),
+        (0.84, 0.93, 0xF5D650),
+    ]
+    for (a0, a1, col) in outer { arc(215, 310, a0, a1, color(col)) }
+    // The hole, showing the total.
+    ctx.addEllipse(in: CGRect(x: c.x - 112, y: c.y - 112, width: 224, height: 224))
+    ctx.setFillColor(color(0x6E7091))
+    ctx.fillPath()
+    gloss(ctx, t, alpha: 0.18)
+}

@@ -1,9 +1,9 @@
 # rustwin
 
 A fast replacement for the Windows shell, written in Rust: a Windows 7–style
-**start menu**, file manager (**Explorer**) and **Task Manager**. On macOS they run
-alongside Finder and the Dock as a quick launcher, a second file manager and a
-process viewer. Everything is
+**start menu**, file manager (**Explorer**), **Task Manager** and **Disk Usage**
+analyser. On macOS they run alongside Finder and the Dock as a quick launcher, a
+second file manager, a process viewer and a disk space map. Everything is
 drawn on the GPU with [egui](https://github.com/emilk/egui), with no WebView. On
 macOS, Explorer uses the system font, your accent colour, native right-click
 menus and the menu bar.
@@ -65,6 +65,22 @@ per-process I/O Wait column appears only on Linux, the one system that records i
   <img src="docs/screenshots/taskmgr-performance.png" alt="Task Manager performance graphs" width="400">
 </p>
 
+### Disk Usage
+
+Find out where a disk's space **and its inodes** went. A sortable folder tree
+shows each folder's size, item count (files, folders and links), and share of
+its parent; a list shows which file types take the most room; and a **treemap**
+or **sunburst** draws the whole folder. Switch between **Size** and **Inodes**
+to see which folders hold the most data and which hold the most files. The
+scan runs in parallel, counts hard links once and doesn't wander onto other
+disks. Disk and inode totals for the whole file system sit at the top.
+
+![Disk Usage treemap by size](docs/screenshots/diskusage-treemap.png)
+
+<p align="center">
+  <img src="docs/screenshots/diskusage-sunburst.png" alt="Disk Usage sunburst by inode count" width="640">
+</p>
+
 See the **[user manual](docs/manual.md)** for everything else: installing, all
 the shortcuts, settings and troubleshooting.
 
@@ -77,6 +93,7 @@ the shortcuts, settings and troubleshooting.
 | `crates/startmenu` | ✅ | The start menu |
 | `crates/explorer` | ✅ | The file manager |
 | `crates/taskmgr` | ✅ | The Task Manager |
+| `crates/diskusage` | ✅ | Disk space and inode analyser |
 | `crates/desktop` | in progress | The desktop and taskbar on Windows; a dock-style launcher on macOS |
 
 ## Running from source
@@ -85,6 +102,7 @@ the shortcuts, settings and troubleshooting.
 cargo run --release -p startmenu
 cargo run --release -p explorer -- ~/Documents
 cargo run --release -p taskmgr
+cargo run --release -p diskusage -- ~/Downloads
 ```
 
 ### Developer aids
@@ -106,10 +124,10 @@ no personal details end up in the images.
 Each [GitHub Release](../../releases) has:
 
 - `rustwin-vX.Y.Z-macos.pkg`: installer for macOS 11+ (universal: Apple silicon and Intel).
-  It puts **Rustwin Start Menu**, **Rustwin Explorer** and **Rustwin Task Manager** in
-  /Applications, clears the quarantine flag so they open normally, and starts the start menu.
-- `rustwin-vX.Y.Z-macos.zip`: the same three apps, without the installer.
-- `rustwin-vX.Y.Z-windows-x64.zip`: `startmenu.exe`, `explorer.exe` and `taskmgr.exe`.
+  It puts **Rustwin Start Menu**, **Rustwin Explorer**, **Rustwin Task Manager** and
+  **Rustwin Disk Usage** in /Applications, clears the quarantine flag so they open normally, and starts the start menu.
+- `rustwin-vX.Y.Z-macos.zip`: the same four apps, without the installer.
+- `rustwin-vX.Y.Z-windows-x64.zip`: `startmenu.exe`, `explorer.exe`, `taskmgr.exe` and `diskusage.exe`.
 
 The installer isn't signed with an Apple Developer ID yet, so macOS blocks it the first
 time you open it. Allow it once in **System Settings → Privacy & Security → Open Anyway**;
@@ -117,7 +135,7 @@ after that nothing else needs approving. (Or download it from Terminal, which sk
 quarantine flag: `curl -LO <pkg url> && open rustwin-*.pkg`.)
 
 If you use the zip instead, clear the flag yourself after unzipping:
-`xattr -dr com.apple.quarantine "Rustwin Start Menu.app" "Rustwin Explorer.app" "Rustwin Task Manager.app"`.
+`xattr -dr com.apple.quarantine "Rustwin Start Menu.app" "Rustwin Explorer.app" "Rustwin Task Manager.app" "Rustwin Disk Usage.app"`.
 
 Maintainers can build the installer locally with
 `scripts/macos-pkg.sh VERSION OUT_DIR aarch64-apple-darwin x86_64-apple-darwin`

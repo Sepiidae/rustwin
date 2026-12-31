@@ -144,7 +144,7 @@ jobs:
         run: |
           dir="rustwin-${{ needs.tag.outputs.tag }}-${{ matrix.name }}"
           mkdir "$dir"
-          for bin in startmenu explorer taskmgr; do
+          for bin in startmenu explorer taskmgr diskusage; do
             cp "target/${{ matrix.targets }}/release/$bin.exe" "$dir/"
           done
           cp README.md LICENSE "$dir/"

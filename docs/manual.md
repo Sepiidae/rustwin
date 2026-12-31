@@ -1,7 +1,8 @@
 # rustwin user manual
 
 rustwin is a set of shell apps written in Rust: a **start menu**, a file
-manager (**Explorer**) and a **Task Manager**, all modelled on Windows 7. On Windows they're meant to
+manager (**Explorer**), a **Task Manager** and a **Disk Usage** analyser, all
+in the style of Windows 7. On Windows they're meant to
 replace the built-in shell. On macOS they run alongside Finder and the Dock as a
 quick launcher and a second file manager.
 
@@ -13,6 +14,7 @@ the system font and accent colour.
 - [Explorer](#explorer)
 - [Properties](#properties)
 - [Task Manager](#task-manager)
+- [Disk Usage](#disk-usage)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Settings files](#settings-files)
 - [Troubleshooting](#troubleshooting)
@@ -32,8 +34,8 @@ Download the newest release from the
    **System Settings → Privacy & Security**, scroll down and click
    **Open Anyway**, then open the package again.
 3. Click through the installer. It puts **Rustwin Start Menu**, **Rustwin
-   Explorer** and **Rustwin Task Manager** in /Applications, clears the
-   quarantine flag so they open without
+   Explorer**, **Rustwin Task Manager** and **Rustwin Disk Usage** in
+   /Applications, clears the quarantine flag so they open without
    further prompts, and starts the start menu.
 
 To start the start menu automatically, add **Rustwin Start Menu** under
@@ -259,6 +261,54 @@ Normal 1 s, Low 4 s, or Paused); **⌘R** / **Ctrl+R** refreshes once.
 
 ---
 
+## Disk Usage
+
+Open **Rustwin Disk Usage** from /Applications (macOS) or run `diskusage.exe`
+(Windows). It scans your home folder straight away; to scan something else,
+type a folder in the box at the top and press Enter, pick one from **Disks**,
+or start it with a folder: `diskusage D:\Projects`.
+
+![Disk Usage treemap](screenshots/diskusage-treemap.png)
+
+**Size or inodes.** **Size** measures the space files take on disk. **Inodes**
+counts items instead: every file, folder and link uses one inode, so this
+finds the folders full of tiny files (caches, `node_modules`, mail) that can
+exhaust a disk's inodes long before its space. The strip under the toolbar
+shows the whole disk: space used and free, and inodes used out of the disk's
+total. (NTFS on Windows has no fixed number of inodes, so there's no inode
+total there.)
+
+**The folder tree** lists every folder with its size, number of items, files
+and subfolders, the newest change inside, and its share of the folder above
+(by size or by inodes). Click a column to sort. Click ⏵ or double-click a
+folder to open it; ← and → do the same from the keyboard.
+
+**File types** lists the extensions taking the most room. The biggest have
+their own colour in the treemap; click one to highlight just those files.
+
+**Treemap** (⌘1 / Ctrl+1): every file is a rectangle, sized by its share.
+**Sunburst** (⌘2 / Ctrl+2): the folder is the disc in the middle, and each
+ring outward is one level deeper. Hover over anything to see its path and
+size in the status bar; click to select it in the tree. Double-click to zoom
+into a folder, and press Backspace, ⌘↑ / Ctrl+↑, **⬆ Zoom Out** or the middle
+of the sunburst to go back out.
+
+![Disk Usage sunburst by inodes](screenshots/diskusage-sunburst.png)
+
+Right-click an item to open it, show it in Finder (or Explorer), copy its path
+or **Move to Trash** (Recycle Bin on Windows) after you confirm. The totals
+update straight away.
+
+How it counts: sizes are space on disk (what `du` reports), hard-linked files
+count once, symlinks are counted but not followed, and other disks mounted
+inside the folder are skipped. Copies that share space on disk (APFS clones on
+macOS) each count in full, as with `du`, so a folder's total can come to more
+than the disk has used; an ⓘ next to the total points this out. On macOS, folders protected by privacy settings
+are listed as "(no access)"; to include them, give Rustwin Disk Usage **Full
+Disk Access** in **System Settings → Privacy & Security**.
+
+---
+
 ## Keyboard shortcuts
 
 On Windows, use **Ctrl** where macOS uses **⌘**.
@@ -304,6 +354,20 @@ On Windows, use **Ctrl** where macOS uses **⌘**.
 | Enter | Enter | Switch to the selected app |
 | Delete / ⌫ | Delete | End the selected task or process |
 | ⌘W | Ctrl+W | Close window |
+
+### Disk Usage
+
+| macOS | Windows | Action |
+|---|---|---|
+| ⌘O | Ctrl+O | Type a folder to scan |
+| ⌘R | Ctrl+R | Scan again |
+| ⌘1 / ⌘2 | Ctrl+1 / Ctrl+2 | Treemap / Sunburst |
+| ↑ ↓ ← → | ↑ ↓ ← → | Move through the tree, fold and unfold |
+| Enter | Enter | Zoom into the selected folder |
+| Backspace / ⌘↑ | Backspace / Ctrl+↑ | Zoom out |
+| ⌥⌘C | Ctrl+Alt+C | Copy path |
+| ⌘⌫ | Delete | Move to Trash / Recycle Bin |
+| Esc | Esc | Clear the selection |
 
 ---
 
