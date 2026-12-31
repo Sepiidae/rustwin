@@ -360,7 +360,7 @@ impl TaskMgr {
             if pressed(egui::Key::Enter) {
                 self.cmds.push(Cmd::SwitchTo);
             }
-            if pressed(egui::Key::Delete) {
+            if pressed(egui::Key::Delete) || pressed(egui::Key::Backspace) {
                 self.cmds.push(Cmd::EndTask);
             }
         }
