@@ -41,12 +41,22 @@ Download the newest release from the
 To start the start menu automatically, add **Rustwin Start Menu** under
 **System Settings → General → Login Items**.
 
-### Windows 10/11 (x64)
+### Windows 10/11 (x64 or Arm64)
 
-1. Download `rustwin-vX.Y.Z-windows-x64.zip` and unzip it anywhere, for
-   example `C:\Program Files\rustwin`.
-2. Run `startmenu.exe`. To start it with Windows, put a shortcut to it in
+1. Download the installer for your PC: `rustwin-vX.Y.Z-windows-x64.msi` for
+   most PCs, or `rustwin-vX.Y.Z-windows-arm64.msi` for Arm PCs (Snapdragon).
+   **Settings → System → About → System type** says which you have.
+2. Open it. Because it isn't code-signed yet, Windows SmartScreen may warn
+   "Windows protected your PC": choose **More info → Run anyway**.
+3. Follow the steps. The apps go in `C:\Program Files\Rustwin` and appear in the
+   Start menu as **Rustwin Start Menu**, **Rustwin Explorer**, **Rustwin Task
+   Manager** and **Rustwin Disk Usage**. Installing a newer version replaces
+   the old one; uninstall from **Settings → Apps**.
+4. To start the start menu with Windows, put a shortcut to it in
    `shell:startup` (type that into the Run box, **Win+R**).
+
+If you'd rather not install, the `.zip` for your PC holds the same four `.exe`
+files: unzip it anywhere and run `startmenu.exe`.
 
 ---
 

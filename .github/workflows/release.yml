@@ -9,7 +9,8 @@
 #    main cancels an older run that is still waiting, so you only ever approve
 #    the latest main.
 # 3. On approval: bump the version in Cargo.toml, commit, tag main vX.Y.Z,
-#    build macOS + Windows binaries, and publish the GitHub Release.
+#    build macOS + Windows (x64 and Arm64) apps and installers, and publish
+#    the GitHub Release.
 #
 # You can also run it by hand (Actions -> Release -> Run workflow) to force a
 # patch/minor/major bump.
@@ -124,7 +125,9 @@ jobs:
         include:
           # One macOS job builds both architectures for universal apps.
           - { os: macos-latest, name: macos, targets: aarch64-apple-darwin x86_64-apple-darwin, rustup: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+          # Windows Arm64 is cross-compiled on the x64 runner (MSVC ships the Arm64 tools).
           - { os: windows-latest, name: windows-x64, targets: x86_64-pc-windows-msvc, rustup: x86_64-pc-windows-msvc }
+          - { os: windows-latest, name: windows-arm64, targets: aarch64-pc-windows-msvc, rustup: aarch64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -138,11 +141,13 @@ jobs:
         run: |
           args=(); for t in ${{ matrix.targets }}; do args+=(--target "$t"); done
           cargo build --workspace --release --locked "${args[@]}"
-      - name: Package (Windows)
+      - name: Package (Windows installer and zip)
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          dir="rustwin-${{ needs.tag.outputs.tag }}-${{ matrix.name }}"
+          tag="${{ needs.tag.outputs.tag }}"
+          scripts/windows-msi.sh "${tag#v}" . ${{ matrix.targets }}
+          dir="rustwin-$tag-${{ matrix.name }}"
           mkdir "$dir"
           for bin in startmenu explorer taskmgr diskusage; do
             cp "target/${{ matrix.targets }}/release/$bin.exe" "$dir/"
@@ -168,6 +173,7 @@ jobs:
           path: |
             rustwin-*.zip
             rustwin-*.pkg
+            rustwin-*.msi
 
   publish:
     name: Publish GitHub Release
@@ -206,4 +212,4 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ needs.tag.outputs.tag }}" dist/*.zip dist/*.pkg --verify-tag --title "${{ needs.tag.outputs.tag }}" --notes-file notes.md
+        run: gh release create "${{ needs.tag.outputs.tag }}" dist/*.zip dist/*.pkg dist/*.msi --verify-tag --title "${{ needs.tag.outputs.tag }}" --notes-file notes.md
