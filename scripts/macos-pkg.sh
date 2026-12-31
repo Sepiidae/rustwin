@@ -30,6 +30,7 @@ mkdir -p "$out"
 apps=(
   "startmenu|Rustwin Start Menu|startmenu|false"
   "explorer|Rustwin Explorer|explorer|false"
+  "taskmgr|Rustwin Task Manager|taskmgr|false"
 )
 
 payload="$work/root/Applications"
