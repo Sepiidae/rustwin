@@ -127,7 +127,14 @@ Each [GitHub Release](../../releases) has:
   It puts **Rustwin Start Menu**, **Rustwin Explorer**, **Rustwin Task Manager** and
   **Rustwin Disk Usage** in /Applications, clears the quarantine flag so they open normally, and starts the start menu.
 - `rustwin-vX.Y.Z-macos.zip`: the same four apps, without the installer.
-- `rustwin-vX.Y.Z-windows-x64.zip`: `startmenu.exe`, `explorer.exe`, `taskmgr.exe` and `diskusage.exe`.
+- `rustwin-vX.Y.Z-windows-x64.msi` and `rustwin-vX.Y.Z-windows-arm64.msi`: installers for
+  Windows 10/11 on x64 and Arm64 PCs. They put the four apps in `C:\Program Files\Rustwin`
+  and add them to the Start menu; uninstall from **Settings → Apps**.
+- `rustwin-vX.Y.Z-windows-x64.zip` and `rustwin-vX.Y.Z-windows-arm64.zip`: `startmenu.exe`,
+  `explorer.exe`, `taskmgr.exe` and `diskusage.exe`, without the installer.
+
+The Windows installers aren't code-signed yet, so SmartScreen may warn the first time:
+choose **More info → Run anyway**.
 
 The installer isn't signed with an Apple Developer ID yet, so macOS blocks it the first
 time you open it. Allow it once in **System Settings → Privacy & Security → Open Anyway**;
@@ -140,6 +147,8 @@ If you use the zip instead, clear the flag yourself after unzipping:
 Maintainers can build the installer locally with
 `scripts/macos-pkg.sh VERSION OUT_DIR aarch64-apple-darwin x86_64-apple-darwin`
 after `cargo build --release` for those targets.
+On Windows, `scripts/windows-msi.sh VERSION OUT_DIR TARGET` (in Git Bash) builds the
+`.msi` for `x86_64-pc-windows-msvc` or `aarch64-pc-windows-msvc` with WiX Toolset 5.
 
 ## Building for Windows
 
