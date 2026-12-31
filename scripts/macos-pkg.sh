@@ -31,6 +31,7 @@ apps=(
   "startmenu|Rustwin Start Menu|startmenu|false"
   "explorer|Rustwin Explorer|explorer|false"
   "taskmgr|Rustwin Task Manager|taskmgr|false"
+  "diskusage|Rustwin Disk Usage|diskusage|false"
 )
 
 payload="$work/root/Applications"
