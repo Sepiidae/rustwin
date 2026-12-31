@@ -14,7 +14,7 @@ menus and the menu bar.
   <img src="docs/screenshots/explorer-pictures.png" alt="rustwin Explorer showing picture thumbnails" width="520">
 </p>
 
-**[Download](../../releases)** · **[User manual](docs/manual.md)**
+**[Download](../../releases)** · **[User manual](docs/manual.md)** · **[💖 Sponsor](https://github.com/sponsors/Sepiidae)**
 
 ## What's in it
 
@@ -189,6 +189,12 @@ git config core.hooksPath .githooks  # once per clone: run the check automatical
 ```
 
 `scripts/check.sh` runs the same steps as CI. If it passes locally, CI will too (the Windows build itself only runs on CI).
+
+## Support rustwin
+
+rustwin is free and open source. If you find it useful, you can support its
+development through [GitHub Sponsors](https://github.com/sponsors/Sepiidae).
+Bug reports, ideas and pull requests help just as much.
 
 ## License
 
