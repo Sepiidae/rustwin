@@ -13,8 +13,8 @@ image = { version = "0.25.10", default-features = false, features = ["png", "jpe
 notify = "9.0.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-shell-core = { version = "0.1.0", path = "../shell-core" }
-shell-ui = { version = "0.1.0", path = "../shell-ui" }
+shell-core = { path = "../shell-core" }
+shell-ui = { path = "../shell-ui" }
 trash = "5.4.2"
 
 [target."cfg(windows)".build-dependencies]
