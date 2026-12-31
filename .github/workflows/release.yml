@@ -213,3 +213,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ needs.tag.outputs.tag }}" dist/*.zip dist/*.pkg dist/*.msi --verify-tag --title "${{ needs.tag.outputs.tag }}" --notes-file notes.md
+      - name: Announce on the website (WordPress)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WP_URL: ${{ vars.WP_URL }}
+          WP_USER: ${{ vars.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          if [ -z "$WP_URL" ] || [ -z "$WP_USER" ] || [ -z "$WP_APP_PASSWORD" ]; then
+            echo "::warning::WP_URL, WP_USER or WP_APP_PASSWORD is not set; the release was not announced on the website"; exit 0
+          fi
+          # A website problem shouldn't fail the release: warn instead.
+          python3 packaging/wordpress/announce.py "${{ needs.tag.outputs.tag }}" notes.md \
+            || echo "::warning::the website announcement failed; post it with packaging/wordpress/announce.py"

@@ -182,13 +182,14 @@ Commits without a prefix count as a patch.
 - **Release** (`.github/workflows/release.yml`) runs every time CI passes on `main`:
   1. It works out the next `vX.Y.Z` from the commits since the last tag, using `scripts/next-version.sh`. The proposal and the commit list appear on the run's summary page.
   2. It **waits for the owner's approval** in the protected `release` environment. A newer push replaces an older run that is still waiting, so only the latest `main` can be approved.
-  3. After approval, it bumps the version in `Cargo.toml`, commits `chore(release): vX.Y.Z`, tags `main`, builds the macOS and Windows binaries, and publishes the GitHub Release with notes grouped into Breaking / Features / Bug fixes.
+  3. After approval, it bumps the version in `Cargo.toml`, commits `chore(release): vX.Y.Z`, tags `main`, builds the macOS and Windows binaries, and publishes the GitHub Release with notes grouped into Breaking / Features / Bug fixes, then announces it on the website.
   - You can also run it by hand (**Actions → Release → Run workflow**) and force a `patch`, `minor` or `major` bump.
 
 Repository setup this needs, done once:
 - **Settings → Environments → New environment `release`**, then add yourself under *Required reviewers* and limit *Deployment branches* to `main`.
 - No change to *Workflow permissions* is needed. The default stays read-only, and only the tag and publish jobs ask for write access.
 - If you protect `main` with required pull requests, allow `github-actions[bot]` to bypass, or the release commit can't be pushed.
+- To announce each release on the website (`packaging/wordpress/announce.py`, Software category, comments closed), set the Actions variables `WP_URL` and `WP_USER` and the secret `WP_APP_PASSWORD` (a WordPress application password). It posts through the REST API, so the web server must pass the `Authorization` header to PHP. Without them the release skips the post with a warning, and a website failure only warns.
 
 ### Before you push
 
