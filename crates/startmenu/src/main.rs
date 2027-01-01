@@ -5,6 +5,10 @@
 //! - click the Start button (bottom-left; drag it anywhere, position is saved)
 //! - press the global shortcut (default Alt+Space / Option+Space)
 //! - run `startmenu` again (toggles the running instance)
+//! - the taskbar's Start button (see `instance`)
+//!
+//! `startmenu --at X,Y` opens the menu with its top-left corner at screen
+//! point X,Y. While the taskbar runs, the floating Start button hides itself.
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -21,8 +25,17 @@ use std::time::{Duration, Instant};
 
 /// Gap between the menu and the Start button.
 const GAP: f32 = 6.0;
+/// The taskbar says it's running every few seconds; after this long without
+/// word from it, the floating Start button comes back.
+const TASKBAR_TIMEOUT: Duration = Duration::from_secs(15);
 
 fn main() -> eframe::Result {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let at = args
+        .iter()
+        .position(|a| a == "--at")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|s| instance::parse_at(s));
     let (tx, rx) = mpsc::channel();
     // The repaint hook is installed once egui exists; until then requests just queue.
     let waker: std::sync::Arc<std::sync::OnceLock<egui::Context>> = Default::default();
@@ -33,7 +46,7 @@ fn main() -> eframe::Result {
         || std::env::var_os("RUSTWIN_SCREENSHOT_BUTTON").is_some();
     if screenshot_run {
         drop(tx);
-    } else if let instance::Instance::Forwarded = instance::acquire(tx, move || {
+    } else if let instance::Instance::Forwarded = instance::acquire(tx, at, move || {
         if let Some(ctx) = w.get() {
             ctx.request_repaint();
         }
@@ -67,7 +80,12 @@ fn main() -> eframe::Result {
         options,
         Box::new(move |cc| {
             let _ = waker.set(cc.egui_ctx.clone());
-            Ok(Box::new(Shell::new(cc, rx)))
+            let mut shell = Shell::new(cc, rx);
+            if let Some([x, y]) = at {
+                shell.anchor = Some(egui::pos2(x, y));
+                shell.set_open(&cc.egui_ctx, true);
+            }
+            Ok(Box::new(shell))
         }),
     )
 }
@@ -76,7 +94,11 @@ struct Shell {
     menu: menu::Menu,
     open: bool,
     hotkey: Option<hotkey::Hotkey>,
-    toggles: Receiver<()>,
+    toggles: Receiver<instance::Request>,
+    /// Where the caller asked this opening of the menu to go (top-left).
+    anchor: Option<egui::Pos2>,
+    /// When the taskbar last said it's running.
+    taskbar_seen: Option<Instant>,
     /// Clicks on the Dock icon (macOS), handled like Start-button clicks.
     dock_clicks: Receiver<()>,
     placed: bool,
@@ -92,7 +114,7 @@ struct Shell {
 }
 
 impl Shell {
-    fn new(cc: &eframe::CreationContext<'_>, toggles: Receiver<()>) -> Self {
+    fn new(cc: &eframe::CreationContext<'_>, toggles: Receiver<instance::Request>) -> Self {
         theme::apply(&cc.egui_ctx);
         let mut menu = menu::Menu::new();
         let screenshot_run = std::env::var_os("RUSTWIN_SCREENSHOT").is_some()
@@ -132,6 +154,8 @@ impl Shell {
             open: false,
             hotkey,
             toggles,
+            anchor: None,
+            taskbar_seen: None,
             dock_clicks,
             placed: false,
             button_applied: None,
@@ -174,6 +198,14 @@ impl Shell {
         self.set_open(ctx, !self.open);
     }
 
+    /// Toggle, opening at `at` (top-left, screen points) or the default spot.
+    fn toggle_at(&mut self, ctx: &egui::Context, at: Option<[f32; 2]>) {
+        if !self.open {
+            self.anchor = at.map(|[x, y]| egui::pos2(x, y));
+        }
+        self.toggle(ctx);
+    }
+
     /// The menu just closed because it lost focus: a click on the Start
     /// button or Dock icon right now is the click that took the focus, and
     /// must not reopen it.
@@ -190,7 +222,8 @@ impl Shell {
         let pos = match self.menu.state.button_pos {
             Some([x, y]) => Some(egui::pos2(x, y)),
             None => ctx.input(|i| i.viewport().monitor_size).map(|m| {
-                // macOS: sit above the Dock. Windows: the taskbar will host it later.
+                // macOS: sit above the Dock. Windows: above the taskbar (which hides
+                // this button while it runs; it has its own Start button).
                 let bottom = if cfg!(target_os = "macos") {
                     96.0
                 } else {
@@ -208,7 +241,7 @@ impl Shell {
     /// Hidden = a 1×1 transparent window that ignores the mouse, so nothing is
     /// in the way. The process (and the shortcut) keep running.
     fn apply_button_visibility(&mut self, ctx: &egui::Context) {
-        let show = self.menu.state.show_button;
+        let show = self.button_shown();
         if self.button_applied == Some(show) {
             return;
         }
@@ -218,14 +251,30 @@ impl Shell {
         self.button_applied = Some(show);
     }
 
-    /// Open the menu above the button (or below it if there's no room), left-aligned.
+    /// The floating button shows unless it's switched off or a taskbar
+    /// (with its own Start button) is running.
+    fn button_shown(&self) -> bool {
+        self.menu.state.show_button
+            && self
+                .taskbar_seen
+                .is_none_or(|t| t.elapsed() > TASKBAR_TIMEOUT)
+    }
+
+    /// Open the menu where the taskbar asked, or above the button (below it
+    /// if there's no room), left-aligned.
     fn menu_position(&self, ctx: &egui::Context) -> egui::Pos2 {
         let (rect, monitor) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().monitor_size));
+        let screen = monitor.unwrap_or(egui::vec2(1920.0, 1080.0));
+        if let Some(a) = self.anchor {
+            return egui::pos2(
+                a.x.clamp(0.0, (screen.x - menu::WIDTH).max(0.0)),
+                a.y.clamp(0.0, (screen.y - menu::HEIGHT).max(0.0)),
+            );
+        }
         let rect = rect.unwrap_or(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
             egui::Vec2::splat(button::SIZE),
         ));
-        let screen = monitor.unwrap_or(egui::vec2(1920.0, 1080.0));
         let x = rect.left().clamp(0.0, (screen.x - menu::WIDTH).max(0.0));
         let above = rect.top() - menu::HEIGHT - GAP;
         let y = if above >= 0.0 {
@@ -285,12 +334,24 @@ impl eframe::App for Shell {
     /// another Space, behind a full-screen app, display asleep, button
     /// hidden), and the menu must still open then.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        let hotkey = self.hotkey.as_ref().is_some_and(|h| h.pressed());
-        if hotkey || self.toggles.try_iter().count() > 0 {
-            self.toggle(ctx);
+        if self.hotkey.as_ref().is_some_and(|h| h.pressed()) {
+            self.toggle_at(ctx, None);
+        }
+        for r in self.toggles.try_iter().collect::<Vec<_>>() {
+            match r {
+                // A click on the taskbar's Start button that just closed the
+                // menu (by taking focus from it) must not reopen it.
+                instance::Request::Toggle(Some(_)) if self.just_blurred() => {}
+                instance::Request::Toggle(at) => self.toggle_at(ctx, at),
+                instance::Request::Taskbar => self.taskbar_seen = Some(Instant::now()),
+            }
         }
         if self.dock_clicks.try_iter().count() > 0 && !self.just_blurred() {
-            self.toggle(ctx);
+            self.toggle_at(ctx, None);
+        }
+        // Bring the floating button back once the taskbar has gone quiet.
+        if self.taskbar_seen.is_some() {
+            ctx.request_repaint_after(Duration::from_secs(5));
         }
         // The menu window is created in `ui`; while the button's window is
         // hidden, ask for that pass anyway. Once the menu shows, its own
@@ -311,7 +372,7 @@ impl eframe::App for Shell {
             None => "Start\nRight-click to hide".to_string(),
         };
         self.apply_button_visibility(&ctx);
-        let resp = if self.menu.state.show_button {
+        let resp = if self.button_shown() {
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE)
                 .show(ui, |ui| button::ui(ui, self.open, &tip))
@@ -328,7 +389,7 @@ impl eframe::App for Shell {
             self.menu.save();
         }
         if resp.clicked && !self.just_blurred() {
-            self.toggle(&ctx);
+            self.toggle_at(&ctx, None);
         }
         if resp.drag_finished
             && let Some(r) = ctx.input(|i| i.viewport().outer_rect)
