@@ -1,8 +1,31 @@
 [package]
-name = "desktop"
+name = "taskbar"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+dirs = "7.0.0"
+eframe = "0.38.1"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
+notify = "9.0.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+shell-core = { path = "../shell-core" }
+shell-ui = { path = "../shell-ui" }
+trash = "5.4.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = "0.30"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", features = ["NSWorkspace", "NSRunningApplication"] }
+objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSURL", "NSString"] }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_Graphics_Dwm", "Win32_UI_Shell", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_Graphics_Gdi"] }
+
+[target."cfg(windows)".build-dependencies]
+winresource = "0.1.34"

@@ -26,12 +26,13 @@ mkdir -p "$out"
 
 # bin | app name | bundle id suffix | background-only (no Dock icon)
 # The start menu shows in the Dock so people can see it's running and click
-# the icon to open the menu.
+# the icon to open the menu. The taskbar is a dock itself, so it has none.
 apps=(
   "startmenu|Rustwin Start Menu|startmenu|false"
   "explorer|Rustwin Explorer|explorer|false"
   "taskmgr|Rustwin Task Manager|taskmgr|false"
   "diskusage|Rustwin Disk Usage|diskusage|false"
+  "taskbar|Rustwin Taskbar|taskbar|true"
 )
 
 payload="$work/root/Applications"

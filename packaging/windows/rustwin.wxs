@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Windows Installer package for Rustwin, built by scripts/windows-msi.sh with
-  WiX Toolset 5. Installs the four apps for all users under Program Files and
+  WiX Toolset 5. Installs the apps for all users under Program Files and
   adds them to the Start menu. Installing a newer version replaces the old one.
 
   Variables (passed with -d): Version, BinDir, LicenseRtf.
@@ -50,6 +50,12 @@
         <File Source="$(BinDir)\diskusage.exe" KeyPath="yes">
           <Shortcut Name="Rustwin Disk Usage" Directory="ProgramMenuFolder"
                     WorkingDirectory="INSTALLFOLDER" Description="Disk space and inode usage" />
+        </File>
+      </Component>
+      <Component>
+        <File Source="$(BinDir)\taskbar.exe" KeyPath="yes">
+          <Shortcut Name="Rustwin Taskbar" Directory="ProgramMenuFolder"
+                    WorkingDirectory="INSTALLFOLDER" Description="Taskbar and desktop" />
         </File>
       </Component>
       <Component>
