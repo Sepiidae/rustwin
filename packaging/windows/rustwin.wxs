@@ -64,6 +64,9 @@
       <Component>
         <File Source="README.md" KeyPath="yes" />
       </Component>
+      <Component>
+        <File Source="docs/manual.md" Name="manual.md" KeyPath="yes" />
+      </Component>
     </ComponentGroup>
 
     <Feature Id="Main" Title="Rustwin" Level="1">

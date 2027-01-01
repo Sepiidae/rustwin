@@ -44,6 +44,10 @@ for spec in "${apps[@]}"; do
   app="$payload/$name.app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   cp "$root/assets/icons/$bin.icns" "$app/Contents/Resources/$bin.icns"
+  # Offline copy of the manual, opened by Help and Support when there is no browser.
+  if [[ "$bin" == startmenu ]]; then
+    cp "$root/docs/manual.md" "$app/Contents/Resources/manual.md"
+  fi
 
   inputs=()
   for t in "${targets[@]}"; do inputs+=("$root/target/$t/release/$bin"); done

@@ -102,6 +102,22 @@ brings the button back.
 
 ![Searching for "cal"](screenshots/start-menu-search.png)
 
+### Help and Support
+
+**Help and Support** is the last entry in the right-hand column. It opens this
+manual for the version you are running
+(`https://github.com/Sepiidae/rustwin/blob/v<version>/docs/manual.md`) in your
+default browser. Searching for `help`, `manual` or `support` also finds it.
+
+If no browser can be opened, it opens the copy that ships with the install:
+
+| OS | Offline copy |
+|---|---|
+| Windows | `manual.md` in the install folder, next to `README.md` (also in the zip) |
+| macOS | `Contents/Resources/manual.md` inside **Rustwin Start Menu.app** (also in the zip) |
+
+If neither works, the menu shows an error at the bottom of the left column.
+
 ### Organizing with folders
 
 All Programs mirrors the folders your apps are installed in, so you organize the
