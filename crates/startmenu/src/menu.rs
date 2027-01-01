@@ -61,6 +61,8 @@ enum Row {
         open: bool,
     },
     Header(&'static str),
+    /// Help and Support, found by searching `help`, `manual` or `support`.
+    Help,
 }
 
 impl Row {
@@ -167,11 +169,14 @@ impl Menu {
     /// Rows to show in the left pane for the current mode.
     fn rows(&self) -> Vec<Row> {
         if !self.query.trim().is_empty() {
-            let hits: Vec<Row> = shell_core::search(&self.apps, &self.query)
+            let mut hits: Vec<Row> = shell_core::search(&self.apps, &self.query)
                 .into_iter()
                 .take(12)
                 .map(|a| Row::app(a.clone()))
                 .collect();
+            if matches_help(&self.query) {
+                hits.push(Row::Help);
+            }
             return if hits.is_empty() {
                 vec![Row::Header("No items match your search.")]
             } else {
@@ -218,6 +223,19 @@ impl Menu {
                 self.close_requested = true;
             }
             Err(e) => self.error = Some(format!("Couldn't open {}: {e}", path.display())),
+        }
+    }
+
+    /// Opens the online manual for this version, or the copy shipped with
+    /// the install when no browser can be opened.
+    fn open_help(&mut self) {
+        match launch::open_manual(env!("CARGO_PKG_VERSION")) {
+            Ok(()) => self.close_requested = true,
+            Err(web) => match local_manual().map(|p| launch::open(&p)) {
+                Some(Ok(())) => self.close_requested = true,
+                Some(Err(e)) => self.error = Some(format!("Couldn't open the user manual: {e}")),
+                None => self.error = Some(format!("Couldn't open the user manual: {web}")),
+            },
         }
     }
 
@@ -311,6 +329,7 @@ impl Menu {
                     self.toggle_folder(&path);
                 }
             }
+            Some(Row::Help) if enter => self.open_help(),
             _ => {}
         }
         if esc {
@@ -415,6 +434,7 @@ impl Menu {
         let mut to_pin: Option<PathBuf> = None;
         let mut to_reveal: Option<PathBuf> = None;
         let mut to_toggle: Option<Vec<String>> = None;
+        let mut to_help = false;
         let scroll_now = std::mem::take(&mut self.scroll_to_selected);
         let arrows = ctx.input(|i| i.key_pressed(Key::ArrowDown) || i.key_pressed(Key::ArrowUp));
 
@@ -471,6 +491,18 @@ impl Menu {
                                     ui.add_space(4.0);
                                     ui.label(RichText::new(*text).color(theme::MUTED).small());
                                     ui.add_space(2.0);
+                                }
+                                Row::Help => {
+                                    let resp = help_row(ui, i == self.selected);
+                                    if i == self.selected && (scroll_now || arrows) {
+                                        resp.scroll_to_me(Some(Align::Center));
+                                    }
+                                    if resp.hovered() {
+                                        self.selected = i;
+                                    }
+                                    if resp.clicked() {
+                                        to_help = true;
+                                    }
                                 }
                                 Row::Folder { path, depth, open } => {
                                     let name = path.last().map(String::as_str).unwrap_or("");
@@ -531,6 +563,9 @@ impl Menu {
             });
         });
 
+        if to_help {
+            self.open_help();
+        }
         if let Some(p) = to_toggle {
             self.toggle_folder(&p);
         }
@@ -562,6 +597,7 @@ impl Menu {
         ui.add_space(10.0);
 
         let mut target: Option<PathBuf> = None;
+        let mut help = false;
         for (label, path) in places() {
             let Some(path) = path else { continue };
             let resp = place_row(ui, label);
@@ -569,8 +605,18 @@ impl Menu {
                 target = Some(path);
             }
         }
+        // Last in the list, as in Windows 7.
+        if place_row(ui, "Help and Support")
+            .on_hover_text("Read the rustwin user manual")
+            .clicked()
+        {
+            help = true;
+        }
         if let Some(p) = target {
             self.launch(&p);
+        }
+        if help {
+            self.open_help();
         }
 
         ui.with_layout(Layout::bottom_up(Align::Max), |ui| {
@@ -792,6 +838,30 @@ fn place_row(ui: &mut egui::Ui, label: &str) -> egui::Response {
     resp
 }
 
+/// The Help and Support result in the left pane.
+fn help_row(ui: &mut egui::Ui, selected: bool) -> egui::Response {
+    let (full, resp) =
+        ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW_HEIGHT), Sense::click());
+    let p = ui.painter();
+    if selected {
+        p.rect(
+            full,
+            3.0,
+            theme::hover(),
+            egui::Stroke::new(1.0, theme::hover_stroke()),
+            egui::StrokeKind::Inside,
+        );
+    }
+    p.text(
+        egui::pos2(full.left() + 10.0, full.center().y),
+        egui::Align2::LEFT_CENTER,
+        "Help and Support",
+        egui::FontId::proportional(14.0),
+        theme::TEXT,
+    );
+    resp.on_hover_text("Read the rustwin user manual")
+}
+
 fn paint_gradient(p: &egui::Painter, rect: egui::Rect, top: Color32, bottom: Color32) {
     let mut mesh = egui::Mesh::default();
     mesh.colored_vertex(rect.left_top(), top);
@@ -832,6 +902,26 @@ fn whoami() -> String {
         .unwrap_or_else(|_| "User".into())
 }
 
+/// The manual shipped with the install, if present: next to the executable
+/// (Windows, zips) or in the app bundle's `Contents/Resources` (macOS pkg).
+fn local_manual() -> Option<PathBuf> {
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let mut candidates = vec![dir.join("manual.md")];
+    if let Some(contents) = dir.parent() {
+        candidates.push(contents.join("Resources").join("manual.md"));
+    }
+    candidates.into_iter().find(|p| p.is_file())
+}
+
+/// True when a search query is a word start of `help`, `manual` or `support`.
+fn matches_help(query: &str) -> bool {
+    let q = query.trim().to_lowercase();
+    !q.is_empty()
+        && ["help", "manual", "support", "help and support"]
+            .iter()
+            .any(|k| k.starts_with(&q))
+}
+
 /// Right-pane shortcuts. Missing locations are skipped.
 fn places() -> Vec<(&'static str, Option<PathBuf>)> {
     let home = dirs::home_dir();
@@ -859,7 +949,15 @@ fn places() -> Vec<(&'static str, Option<PathBuf>)> {
 
 #[cfg(test)]
 mod tests {
-    use super::tip_text;
+    use super::{matches_help, tip_text};
+
+    #[test]
+    fn search_finds_help() {
+        for q in ["help", "Manual", " supp", "man"] {
+            assert!(matches_help(q), "{q}");
+        }
+        assert!(!matches_help("") && !matches_help("calc"));
+    }
 
     #[test]
     fn tip_lists_every_way_to_open_the_menu() {

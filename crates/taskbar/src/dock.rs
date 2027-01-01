@@ -52,6 +52,7 @@ enum Act {
     SwapEdge,
     IconSize(f32),
     ToggleLogin,
+    Manual,
     Exit,
 }
 
@@ -447,6 +448,7 @@ impl Dock {
                 Act::ToggleLogin,
             )
             .separator()
+            .item("User Manual", Act::Manual)
             .item("Quit Rustwin Taskbar", Act::Exit)
     }
 
@@ -527,6 +529,7 @@ impl Dock {
                 Ok(())
             }
             Act::ToggleLogin => crate::autostart::set(!crate::autostart::enabled()),
+            Act::Manual => launch::open_manual(env!("CARGO_PKG_VERSION")),
             Act::Exit => {
                 ctx.send_viewport_cmd_to(ViewportId::ROOT, egui::ViewportCommand::Close);
                 Ok(())

@@ -28,6 +28,7 @@ enum Act {
     Minimize(isize),
     Close(isize),
     TaskManager,
+    Manual,
     ShowDesktop,
     ToggleDesktop,
     ToggleDesktopIcons,
@@ -245,6 +246,7 @@ impl Bar {
             Menu::new()
                 .item("Task Manager", Act::TaskManager)
                 .item("Show the desktop", Act::ShowDesktop)
+                .item("User manual", Act::Manual)
                 .separator()
                 .check("Rustwin desktop", s.show_desktop, Act::ToggleDesktop)
                 .check(
@@ -300,6 +302,7 @@ impl Bar {
     fn act(&mut self, ctx: &egui::Context, a: Act, s: &mut Settings) {
         let result = match a {
             Act::Open(p) => launch::open(&p),
+            Act::Manual => launch::open_manual(env!("CARGO_PKG_VERSION")),
             Act::Reveal(p) => launch::reveal(&p),
             Act::Pin(p) => {
                 if !s.pinned.contains(&p) {
