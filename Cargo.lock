@@ -738,10 +738,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
-name = "desktop"
-version = "0.4.0"
-
-[[package]]
 name = "dirs"
 version = "7.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3562,6 +3558,29 @@ dependencies = [
  "objc2-io-kit",
  "objc2-open-directory",
  "windows 0.62.2",
+]
+
+[[package]]
+name = "taskbar"
+version = "0.4.0"
+dependencies = [
+ "chrono",
+ "dirs",
+ "eframe",
+ "image",
+ "notify",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "shell-core",
+ "shell-ui",
+ "trash",
+ "windows 0.101.0",
+ "winit",
+ "winresource",
 ]
 
 [[package]]

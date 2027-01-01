@@ -216,3 +216,62 @@ render("diskusage", to: out) { ctx in
     ctx.fillPath()
     gloss(ctx, t, alpha: 0.18)
 }
+
+// Taskbar: a Windows 7-style bar (orb and two window buttons) along the
+// bottom of a blue desktop tile.
+render("taskbar", to: out) { ctx in
+    let t = tile(ctx, top: color(0x4FA3EC), bottom: color(0x0F3F8C))
+    // A window floating on the desktop.
+    let win = CGRect(x: 250, y: 430, width: 524, height: 330)
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 26, color: color(0x06204A, 0.5))
+    ctx.addPath(CGPath(roundedRect: win, cornerWidth: 26, cornerHeight: 26, transform: nil))
+    ctx.setFillColor(color(0xF4F8FD))
+    ctx.fillPath()
+    ctx.restoreGState()
+    let title = CGPath(roundedRect: CGRect(x: win.minX, y: win.maxY - 70, width: win.width, height: 70),
+                       cornerWidth: 26, cornerHeight: 26, transform: nil)
+    gradient(ctx, title, color(0x9BD0FA), color(0x5FA6E6), from: win.maxY, to: win.maxY - 70)
+    // The bar, clipped to the tile's rounded bottom.
+    ctx.saveGState()
+    ctx.addPath(t)
+    ctx.clip()
+    let bar = CGPath(rect: CGRect(x: 0, y: 100, width: size, height: 210), transform: nil)
+    gradient(ctx, bar, color(0x24456F, 0.97), color(0x081528, 0.98), from: 310, to: 100)
+    ctx.setFillColor(color(0xA9D2F5, 0.6))
+    ctx.fill(CGRect(x: 0, y: 306, width: size, height: 5))
+    ctx.restoreGState()
+    // Start orb.
+    let orb = CGRect(x: 160, y: 140, width: 130, height: 130)
+    ctx.saveGState()
+    ctx.setShadow(offset: .zero, blur: 26, color: color(0x7CC8FF, 0.9))
+    gradient(ctx, CGPath(ellipseIn: orb, transform: nil), color(0x4BA2F0), color(0x154E9E),
+             from: orb.maxY, to: orb.minY)
+    ctx.restoreGState()
+    ctx.setFillColor(color(0xffffff))
+    for row in 0..<3 {
+        for col in 0..<3 {
+            ctx.fillEllipse(in: CGRect(x: orb.midX - 44 + CGFloat(col) * 34,
+                                       y: orb.midY - 44 + CGFloat(row) * 34, width: 20, height: 20))
+        }
+    }
+    // Window buttons: the active one lit.
+    let active = CGPath(roundedRect: CGRect(x: 330, y: 140, width: 220, height: 130),
+                        cornerWidth: 18, cornerHeight: 18, transform: nil)
+    gradient(ctx, active, color(0xA6D3FF, 0.75), color(0x4F8FDA, 0.6), from: 270, to: 140)
+    ctx.addPath(active)
+    ctx.setStrokeColor(color(0xCFE7FF, 0.9))
+    ctx.setLineWidth(5)
+    ctx.strokePath()
+    ctx.addPath(CGPath(roundedRect: CGRect(x: 580, y: 140, width: 220, height: 130),
+                       cornerWidth: 18, cornerHeight: 18, transform: nil))
+    ctx.setStrokeColor(color(0xCFE7FF, 0.35))
+    ctx.strokePath()
+    for x in [370, 620] as [CGFloat] {
+        ctx.addPath(CGPath(roundedRect: CGRect(x: x, y: 180, width: 50, height: 50),
+                           cornerWidth: 10, cornerHeight: 10, transform: nil))
+        ctx.setFillColor(color(0xF2C14E))
+        ctx.fillPath()
+    }
+    gloss(ctx, t, alpha: 0.18)
+}

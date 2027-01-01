@@ -1,8 +1,8 @@
 # rustwin
 
 A fast replacement for the Windows shell, written in Rust: a Windows 7–style
-**start menu**, file manager (**Explorer**), **Task Manager** and **Disk Usage**
-analyser. On macOS they run alongside Finder and the Dock as a quick launcher, a
+**start menu** and **taskbar**, file manager (**Explorer**), **Task Manager** and
+**Disk Usage** analyser. On macOS they run alongside Finder and the Dock as a quick launcher, a
 second file manager, a process viewer and a disk space map. Everything is
 drawn on the GPU with [egui](https://github.com/emilk/egui), with no WebView. On
 macOS, Explorer uses the system font, your accent colour, native right-click
@@ -81,6 +81,27 @@ disks. Disk and inode totals for the whole file system sit at the top.
   <img src="docs/screenshots/diskusage-sunburst.png" alt="Disk Usage sunburst by inode count" width="640">
 </p>
 
+### Taskbar
+
+On Windows, a Windows 7–style **taskbar**: the Start orb, pinned programs, a
+button for every open window (click to switch, click again to minimize,
+right-click to close), the clock and Show desktop. It reserves the bottom of
+the screen like the real one, can stand in for the Windows taskbar, opens the
+Rustwin start menu from the **Windows key**, and draws the desktop with your
+wallpaper and icons.
+
+![The taskbar on Windows](docs/screenshots/taskbar-windows.png)
+
+On macOS it's a **dock** on the side of the screen, next to Apple's: the Start
+orb and Explorer, your pinned apps, the other running apps, and your
+**minimized windows**. Click an app to switch to it (again to hide it) or a
+minimized window to bring it back; right-click an app to pick one of its
+windows. Listing windows needs the Accessibility permission.
+
+<p align="center">
+  <img src="docs/screenshots/taskbar-dock.png" alt="The taskbar as a dock on macOS, with minimized windows" width="72">
+</p>
+
 See the **[user manual](docs/manual.md)** for everything else: installing, all
 the shortcuts, settings and troubleshooting.
 
@@ -94,7 +115,7 @@ the shortcuts, settings and troubleshooting.
 | `crates/explorer` | ✅ | The file manager |
 | `crates/taskmgr` | ✅ | The Task Manager |
 | `crates/diskusage` | ✅ | Disk space and inode analyser |
-| `crates/desktop` | in progress | The desktop and taskbar on Windows; a dock-style launcher on macOS |
+| `crates/taskbar` | ✅ | The taskbar and desktop on Windows; a dock with minimized windows on macOS |
 
 ## Running from source
 
@@ -103,6 +124,7 @@ cargo run --release -p startmenu
 cargo run --release -p explorer -- ~/Documents
 cargo run --release -p taskmgr
 cargo run --release -p diskusage -- ~/Downloads
+cargo run --release -p taskbar
 ```
 
 ### Developer aids
@@ -124,14 +146,14 @@ no personal details end up in the images.
 Each [GitHub Release](../../releases) has:
 
 - `rustwin-vX.Y.Z-macos.pkg`: installer for macOS 11+ (universal: Apple silicon and Intel).
-  It puts **Rustwin Start Menu**, **Rustwin Explorer**, **Rustwin Task Manager** and
-  **Rustwin Disk Usage** in /Applications, clears the quarantine flag so they open normally, and starts the start menu.
-- `rustwin-vX.Y.Z-macos.zip`: the same four apps, without the installer.
+  It puts **Rustwin Start Menu**, **Rustwin Explorer**, **Rustwin Task Manager**,
+  **Rustwin Disk Usage** and **Rustwin Taskbar** in /Applications, clears the quarantine flag so they open normally, and starts the start menu.
+- `rustwin-vX.Y.Z-macos.zip`: the same five apps, without the installer.
 - `rustwin-vX.Y.Z-windows-x64.msi` and `rustwin-vX.Y.Z-windows-arm64.msi`: installers for
-  Windows 10/11 on x64 and Arm64 PCs. They put the four apps in `C:\Program Files\Rustwin`
+  Windows 10/11 on x64 and Arm64 PCs. They put the five apps in `C:\Program Files\Rustwin`
   and add them to the Start menu; uninstall from **Settings → Apps**.
 - `rustwin-vX.Y.Z-windows-x64.zip` and `rustwin-vX.Y.Z-windows-arm64.zip`: `startmenu.exe`,
-  `explorer.exe`, `taskmgr.exe` and `diskusage.exe`, without the installer.
+  `explorer.exe`, `taskmgr.exe`, `diskusage.exe` and `taskbar.exe`, without the installer.
 
 The Windows installers aren't code-signed yet, so SmartScreen may warn the first time:
 choose **More info → Run anyway**.
@@ -142,7 +164,7 @@ after that nothing else needs approving. (Or download it from Terminal, which sk
 quarantine flag: `curl -LO <pkg url> && open rustwin-*.pkg`.)
 
 If you use the zip instead, clear the flag yourself after unzipping:
-`xattr -dr com.apple.quarantine "Rustwin Start Menu.app" "Rustwin Explorer.app" "Rustwin Task Manager.app" "Rustwin Disk Usage.app"`.
+`xattr -dr com.apple.quarantine "Rustwin Start Menu.app" "Rustwin Explorer.app" "Rustwin Task Manager.app" "Rustwin Disk Usage.app" "Rustwin Taskbar.app"`.
 
 Maintainers can build the installer locally with
 `scripts/macos-pkg.sh VERSION OUT_DIR aarch64-apple-darwin x86_64-apple-darwin`
@@ -160,7 +182,8 @@ Linking from macOS needs a MinGW toolchain (`brew install mingw-w64`). The simpl
 
 ## Known gaps / next steps
 
-- Opening the menu with the bare Windows key needs a low-level keyboard hook; it will come with `desktop`. Until then, use the shortcut.
+- The taskbar has no notification area (tray icons) yet. With **Hide the Windows taskbar** on, tray icons aren't shown; turn it off to keep the Windows taskbar's tray.
+- The taskbar covers the main screen only.
 - Search covers app names only; searching files is planned.
 
 ## Contributing: commit messages drive releases

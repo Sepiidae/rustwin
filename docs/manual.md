@@ -1,16 +1,17 @@
 # rustwin user manual
 
-rustwin is a set of shell apps written in Rust: a **start menu**, a file
-manager (**Explorer**), a **Task Manager** and a **Disk Usage** analyser, all
-in the style of Windows 7. On Windows they're meant to
+rustwin is a set of shell apps written in Rust: a **start menu** and
+**taskbar**, a file manager (**Explorer**), a **Task Manager** and a **Disk
+Usage** analyser, all in the style of Windows 7. On Windows they're meant to
 replace the built-in shell. On macOS they run alongside Finder and the Dock as a
-quick launcher and a second file manager.
+quick launcher, a second dock and a second file manager.
 
 The screenshots are from macOS. On Windows the apps look the same, apart from
 the system font and accent colour.
 
 - [Installing](#installing)
 - [Start menu](#start-menu)
+- [Taskbar](#taskbar)
 - [Explorer](#explorer)
 - [Properties](#properties)
 - [Task Manager](#task-manager)
@@ -34,7 +35,8 @@ Download the newest release from the
    **System Settings → Privacy & Security**, scroll down and click
    **Open Anyway**, then open the package again.
 3. Click through the installer. It puts **Rustwin Start Menu**, **Rustwin
-   Explorer**, **Rustwin Task Manager** and **Rustwin Disk Usage** in
+   Explorer**, **Rustwin Task Manager**, **Rustwin Disk Usage** and
+   **Rustwin Taskbar** in
    /Applications, clears the quarantine flag so they open without
    further prompts, and starts the start menu.
 
@@ -50,13 +52,13 @@ To start the start menu automatically, add **Rustwin Start Menu** under
    "Windows protected your PC": choose **More info → Run anyway**.
 3. Follow the steps. The apps go in `C:\Program Files\Rustwin` and appear in the
    Start menu as **Rustwin Start Menu**, **Rustwin Explorer**, **Rustwin Task
-   Manager** and **Rustwin Disk Usage**. Installing a newer version replaces
-   the old one; uninstall from **Settings → Apps**.
-4. To start the start menu with Windows, put a shortcut to it in
-   `shell:startup` (type that into the Run box, **Win+R**).
+   Manager**, **Rustwin Disk Usage** and **Rustwin Taskbar**. Installing a
+   newer version replaces the old one; uninstall from **Settings → Apps**.
+4. Open **Rustwin Taskbar**, right-click it and tick **Start with Windows**.
+   The taskbar starts the start menu when you first click Start.
 
-If you'd rather not install, the `.zip` for your PC holds the same four `.exe`
-files: unzip it anywhere and run `startmenu.exe`.
+If you'd rather not install, the `.zip` for your PC holds the same five `.exe`
+files: unzip them anywhere, keep them together, and run `taskbar.exe`.
 
 ---
 
@@ -71,6 +73,7 @@ files: unzip it anywhere and run `startmenu.exe`.
 | **Dock icon** (macOS) | While it runs, **Rustwin Start Menu** stays in the Dock. Click the icon to open or close the menu. Opening the app from the Dock, Launchpad or Spotlight also opens the menu. |
 | **Start button** | The round button in the bottom-left corner of the screen. It stays on top of other windows and glows when you point at it. |
 | **Keyboard shortcut** | **Alt+Space** on Windows, **Option+Space** on macOS, from any app. |
+| **Taskbar** | The Start button on the [taskbar](#taskbar), or the **Windows key** while the taskbar runs. The floating Start button hides itself while the taskbar runs. |
 | **Run it again** | Opening the app while it's already running opens or closes the menu, so a Dock icon, taskbar pin or launcher works too. |
 
 ![The Start button](screenshots/start-button.png)
@@ -129,6 +132,82 @@ down** to confirm, or **Cancel**, **Esc** or a click outside the menu to keep
 working. Enter never confirms, so a stray key press can't turn the computer off.
 
 <img src="screenshots/start-menu-shutdown.png" alt="The shutdown confirmation" width="300">
+
+---
+
+## Taskbar
+
+The taskbar is a Windows 7–style bar on Windows and a side dock on macOS. It
+works with the start menu: its Start button opens the menu just above (or
+beside) it, and while it runs the start menu's floating button hides itself.
+
+### On Windows
+
+![The taskbar on Windows](screenshots/taskbar-windows.png)
+
+From left to right:
+
+- **Start** opens the start menu. So does tapping the **Windows key** on its
+  own; Windows-key shortcuts such as **Win+E** and **Win+R** still work.
+- **Pinned programs** start with a click. Right-click one to unpin it or open
+  its file location. Pin more by dropping a program or shortcut on the
+  taskbar, or with **Pin this program to taskbar** on a window's button or
+  **Pin to taskbar** on a desktop icon.
+- **A button for each open window.** Click to switch to it; click the active
+  window's button to minimize it. Minimized windows have grey titles.
+  Right-click for **Restore** / **Minimize**, **Close window** and **Pin this
+  program to taskbar**.
+- **The clock**, with the full date when you point at it.
+- **Show desktop**, the sliver at the far right: minimizes everything, and a
+  second click brings it back.
+
+The taskbar reserves the bottom of the screen, so maximized windows stop above
+it. Behind all windows it draws the **desktop**: your Windows wallpaper, and
+icons for Computer, the Recycle Bin and everything in your Desktop folder.
+Double-click to open, drag to select, press Delete to recycle, and right-click
+for more (including **Set as desktop background** on a picture).
+
+Right-click an empty part of the taskbar for its options:
+
+| Option | What it does |
+|---|---|
+| **Task Manager** | Opens Rustwin Task Manager (or Windows' own) |
+| **Rustwin desktop** | Draw the desktop and its icons (on by default) |
+| **Desktop icons** | Show the icons on it |
+| **Hide the Windows taskbar** | Hide Windows' own taskbar while this one runs (on by default). It comes back when you exit, and after a crash |
+| **Windows key opens this Start menu** | Tap the Windows key for the Rustwin menu (on by default) |
+| **Start with Windows** | Start the taskbar when you sign in |
+| **Exit taskbar** | Close it and bring back the Windows taskbar |
+
+There's no notification area (tray icons) yet. If you need them, turn off
+**Hide the Windows taskbar**; the two taskbars then sit one above the other.
+
+### On macOS
+
+<img src="screenshots/taskbar-dock.png" alt="The dock with minimized windows" width="72" align="right">
+
+The taskbar is a dock on the left edge of the screen (right-click it to move
+it to the right). From the top:
+
+- **Start** opens the start menu beside the dock; **Explorer** opens a window.
+- **Pinned apps**, then a line and the **other running apps**. A dot marks
+  the ones that are running. Click an app to switch to it; click the app
+  that's in front to hide it.
+- **Minimized windows**, each on a small card with its app's icon. Click one
+  to bring it back.
+- The **Trash**.
+
+Point at an icon to see its name. Right-click an app to pick one of its
+windows (minimized ones say so), show or hide it, keep it in or remove it
+from the dock, show it in Finder, or quit it. Drop apps from Finder onto the
+dock to pin them. Right-click the Start button or an empty spot for the
+dock's own options: which edge it's on, icon size, **Open at Login**, and Quit.
+
+**Windows need your permission.** To list apps' windows and minimized
+windows, macOS requires the Accessibility permission. Until you allow it, the
+dock shows a yellow ⊞ button: click it, then turn on **Rustwin Taskbar** in
+**System Settings → Privacy & Security → Accessibility**. Everything else
+works without it.
 
 ---
 
@@ -402,6 +481,12 @@ the options below.
   the start menu after changing it.
 - `show_button`: `false` hides the Start button.
 
+**`taskbar.json`**: pinned apps (`pinned`), the dock's edge (`dock_edge`,
+`"Left"` or `"Right"`) and icon size (`dock_icon_size`), a desktop picture
+(`wallpaper`, a path; `null` uses the system's), and the options from the
+taskbar's right-click menu. `system_taskbar_state` remembers how the Windows
+taskbar was set up before Rustwin hid it; don't edit it.
+
 **`explorer.json`**: the view, sort order, and whether hidden files and the
 preview pane are shown. All of these can be changed from Explorer itself.
 
@@ -422,6 +507,16 @@ another combination in `startmenu.json`.
 running with its button hidden. Press the shortcut, or open the app again to
 open the menu, then choose **Show Start button**.
 
-**Running two copies.** The start menu allows one copy per user. Opening it
+**The Windows taskbar is gone.** Exit the Rustwin taskbar (right-click it →
+**Exit taskbar**) and the Windows taskbar comes back. If Rustwin was closed
+some other way, start it again and untick **Hide the Windows taskbar**, or
+restart Windows Explorer from Task Manager.
+
+**The dock doesn't show windows.** Allow **Rustwin Taskbar** under **System
+Settings → Privacy & Security → Accessibility**. After installing a new
+version you may need to turn it off and on again there.
+
+**Running two copies.** The start menu and the taskbar each allow one copy
+per user. Opening it
 again opens the menu in the copy that's already running, and a newer build
 replaces an older one automatically.
