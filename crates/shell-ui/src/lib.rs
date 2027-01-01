@@ -7,6 +7,7 @@ pub mod dock;
 pub mod icons;
 pub mod look;
 pub mod menu;
+pub mod orb;
 pub mod sysicon;
 pub mod textures;
 

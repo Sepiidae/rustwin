@@ -2,8 +2,8 @@
 //!
 //! Build a [`Menu`] of items that carry an action value. On macOS,
 //! [`context_menu`] pops up a real `NSMenu` (with the system's look,
-//! keyboard navigation and type-to-select); elsewhere it draws the same
-//! items as an egui context menu.
+//! keyboard navigation and type-to-select), and on Windows a Win32 popup
+//! menu; elsewhere it draws the same items as an egui context menu.
 
 use egui::{Response, Ui};
 
@@ -487,9 +487,115 @@ pub(crate) mod native {
     }
 }
 
+/// Windows: right-click menus are real Win32 popup menus (system look,
+/// keyboard navigation, no clipping to the window). There is no app menu
+/// bar, so apps keep their in-window command bar.
+#[cfg(windows)]
+mod win_popup {
+    use super::{Item, Menu};
+    use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+    use windows::Win32::System::Threading::GetCurrentThreadId;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        AppendMenuW, CreatePopupMenu, DestroyMenu, GA_ROOT, GetAncestor, GetCursorPos,
+        GetWindowThreadProcessId, HMENU, MENU_ITEM_FLAGS, MF_CHECKED, MF_GRAYED, MF_POPUP,
+        MF_SEPARATOR, MF_STRING, PostMessageW, SetForegroundWindow, SetMenuDefaultItem,
+        TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx, WM_NULL, WindowFromPoint,
+    };
+    use windows::core::PCWSTR;
+
+    fn wide(s: &str) -> Vec<u16> {
+        // A single '&' would underline the next letter: double it.
+        s.replace('&', "&&").encode_utf16().chain(Some(0)).collect()
+    }
+
+    /// Adds `items` to `menu`; command ids count from `*next` (0 means "none").
+    unsafe fn fill<A>(menu: HMENU, items: &[Item<A>], next: &mut usize) {
+        for item in items {
+            // SAFETY: `menu` is a live popup menu owned by the caller.
+            unsafe {
+                match item {
+                    Item::Separator => {
+                        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+                    }
+                    Item::Action {
+                        label,
+                        enabled,
+                        checked,
+                        default,
+                        shortcut,
+                        ..
+                    } => {
+                        *next += 1;
+                        let mut flags: MENU_ITEM_FLAGS = MF_STRING;
+                        if !enabled {
+                            flags |= MF_GRAYED;
+                        }
+                        if *checked {
+                            flags |= MF_CHECKED;
+                        }
+                        let text = match shortcut {
+                            Some(k) => format!("{label}\t{}", k.label()),
+                            None => label.clone(),
+                        };
+                        let w = wide(&text);
+                        let _ = AppendMenuW(menu, flags, *next, PCWSTR(w.as_ptr()));
+                        if *default {
+                            let _ = SetMenuDefaultItem(menu, *next as u32, 0);
+                        }
+                    }
+                    Item::Submenu { label, menu: sub } => {
+                        if let Ok(h) = CreatePopupMenu() {
+                            fill(h, sub.trimmed(), next);
+                            let w = wide(label);
+                            let _ = AppendMenuW(menu, MF_POPUP, h.0 as usize, PCWSTR(w.as_ptr()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Pops `items` up at the mouse; returns the chosen action's index.
+    pub fn popup<A>(items: &Menu<A>) -> Option<usize> {
+        // SAFETY: plain Win32 calls; the menu is destroyed before returning.
+        unsafe {
+            let mut pt = POINT::default();
+            GetCursorPos(&mut pt).ok()?;
+            // The menu needs an owner window on this thread: the one clicked.
+            let hwnd: HWND = GetAncestor(WindowFromPoint(pt), GA_ROOT);
+            if hwnd.is_invalid() || GetWindowThreadProcessId(hwnd, None) != GetCurrentThreadId() {
+                return None;
+            }
+            let menu = CreatePopupMenu().ok()?;
+            let mut next = 0;
+            fill(menu, items.trimmed(), &mut next);
+            // Without this the menu doesn't close when you click elsewhere.
+            let _ = SetForegroundWindow(hwnd);
+            let cmd = TrackPopupMenuEx(
+                menu,
+                (TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY).0,
+                pt.x,
+                pt.y,
+                hwnd,
+                None,
+            );
+            let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
+            let _ = DestroyMenu(menu);
+            usize::try_from(cmd.0).ok()?.checked_sub(1)
+        }
+    }
+}
+
 #[cfg(not(target_os = "macos"))]
 pub(crate) mod native {
+    #[cfg(windows)]
+    pub const AVAILABLE: bool = true;
+    #[cfg(windows)]
+    pub use super::win_popup::popup;
+
+    #[cfg(not(windows))]
     pub const AVAILABLE: bool = false;
+    #[cfg(not(windows))]
     pub fn popup<A>(_: &super::Menu<A>) -> Option<usize> {
         None
     }
