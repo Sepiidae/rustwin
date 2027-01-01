@@ -2,6 +2,17 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
+/// The online user manual for release `version` (release tags are `vX.Y.Z`),
+/// so the page matches the installed build.
+pub fn manual_url(version: &str) -> String {
+    format!("https://github.com/Sepiidae/rustwin/blob/v{version}/docs/manual.md")
+}
+
+/// Open the user manual for `version` in the default browser.
+pub fn open_manual(version: &str) -> io::Result<()> {
+    open(Path::new(&manual_url(version)))
+}
+
 /// Open an app, document or folder with the OS default handler, without blocking.
 pub fn open(path: &Path) -> io::Result<()> {
     command_for(path).spawn().map(|_| ())
@@ -87,6 +98,14 @@ pub fn shutdown() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn manual_url_points_at_the_release_tag() {
+        assert_eq!(
+            manual_url("0.5.0"),
+            "https://github.com/Sepiidae/rustwin/blob/v0.5.0/docs/manual.md"
+        );
+    }
 
     #[test]
     fn reveal_selects_the_item() {

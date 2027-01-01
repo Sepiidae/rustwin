@@ -103,7 +103,8 @@ windows. Listing windows needs the Accessibility permission.
 </p>
 
 See the **[user manual](docs/manual.md)** for everything else: installing, all
-the shortcuts, settings and troubleshooting.
+the shortcuts, settings and troubleshooting. It is also reachable from the Start
+menu (**Help and Support**).
 
 ## Components
 

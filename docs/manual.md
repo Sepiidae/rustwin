@@ -102,6 +102,23 @@ brings the button back.
 
 ![Searching for "cal"](screenshots/start-menu-search.png)
 
+### Help and Support
+
+**Help and Support** is the last entry in the right-hand column. It opens this
+manual for the version you are running
+(`https://github.com/Sepiidae/rustwin/blob/v<version>/docs/manual.md`) in your
+default browser. Searching for `help`, `manual` or `support` also finds it, and
+the taskbar's right-click menu has it too (**User manual**).
+
+If the browser can't be started, it opens the copy that ships with the install:
+
+| OS | Offline copy |
+|---|---|
+| Windows | `manual.md` in the install folder, next to `README.md` (the zip also has the screenshots) |
+| macOS | `Contents/Resources/manual.md` inside **Rustwin Start Menu.app** (the zip also has it, with the screenshots) |
+
+If neither works, the menu shows an error at the bottom of the left column.
+
 ### Organizing with folders
 
 All Programs mirrors the folders your apps are installed in, so you organize the
@@ -172,6 +189,8 @@ Right-click an empty part of the taskbar for its options:
 | Option | What it does |
 |---|---|
 | **Task Manager** | Opens Rustwin Task Manager (or Windows' own) |
+| **Show the desktop** | Minimize every window, or bring them back |
+| **User manual** | Opens this manual |
 | **Rustwin desktop** | Draw the desktop and its icons (on by default) |
 | **Desktop icons** | Show the icons on it |
 | **Hide the Windows taskbar** | Hide Windows' own taskbar while this one runs (on by default). It comes back when you exit, and after a crash |
@@ -201,7 +220,8 @@ Point at an icon to see its name. Right-click an app to pick one of its
 windows (minimized ones say so), show or hide it, keep it in or remove it
 from the dock, show it in Finder, or quit it. Drop apps from Finder onto the
 dock to pin them. Right-click the Start button or an empty spot for the
-dock's own options: which edge it's on, icon size, **Open at Login**, and Quit.
+dock's own options: which edge it's on, icon size, **Open at Login**, **User
+Manual** (this manual) and Quit.
 
 **Windows need your permission.** To list apps' windows and minimized
 windows, macOS requires the Accessibility permission. Until you allow it, the

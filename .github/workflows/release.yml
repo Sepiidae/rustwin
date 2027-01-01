@@ -161,7 +161,8 @@ jobs:
           for bin in startmenu explorer taskmgr diskusage taskbar; do
             cp "target/${{ matrix.targets }}/release/$bin.exe" "$dir/"
           done
-          cp README.md LICENSE "$dir/"
+          cp README.md LICENSE docs/manual.md "$dir/"
+          cp -R docs/screenshots "$dir/"
           7z a "$dir.zip" "$dir" >/dev/null
       - name: Package (macOS installer and zip)
         if: runner.os == 'macOS'
@@ -174,7 +175,8 @@ jobs:
           pkgutil --expand-full "rustwin-$tag-macos.pkg" expanded
           mkdir "$dir"
           ditto expanded/Payload/Applications "$dir"
-          cp README.md LICENSE "$dir/"
+          cp README.md LICENSE docs/manual.md "$dir/"
+          cp -R docs/screenshots "$dir/"
           ditto -c -k --norsrc --keepParent "$dir" "$dir.zip"
       - uses: actions/upload-artifact@v4
         with:
