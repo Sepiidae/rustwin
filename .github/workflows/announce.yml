@@ -1,0 +1,37 @@
+# Post an existing release to the project website by hand, e.g. when the
+# announcement step of the Release workflow failed (Actions -> Announce
+# release -> Run workflow). The post uses the GitHub release's notes.
+# Running it again for the same tag does nothing (announce.py checks first).
+
+name: Announce release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to announce (e.g. v0.6.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    name: Announce ${{ inputs.tag }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Post to the website (WordPress)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          WP_URL: ${{ vars.WP_URL }}
+          WP_USER: ${{ vars.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          if [ -z "$WP_URL" ] || [ -z "$WP_USER" ] || [ -z "$WP_APP_PASSWORD" ]; then
+            echo "::error::WP_URL, WP_USER or WP_APP_PASSWORD is not set"; exit 1
+          fi
+          gh release view "$TAG" --json body --jq .body > notes.md
+          python3 packaging/wordpress/announce.py "$TAG" notes.md
