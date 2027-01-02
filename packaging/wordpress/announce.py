@@ -35,7 +35,10 @@ ASSETS = [
 
 
 def api(method, path, body=None, tries=6):
-    """Call the WordPress REST API with the application password; retry on 5xx."""
+    """Call the WordPress REST API with the application password.
+
+    Server errors (5xx), timeouts and dropped connections are retried with a
+    growing pause; other HTTP errors stop at once."""
     site = os.environ["WP_URL"].rstrip("/")
     auth = base64.b64encode(f"{os.environ['WP_USER']}:{os.environ['WP_APP_PASSWORD']}".encode()).decode()
     data = json.dumps(body).encode() if body is not None else None
@@ -48,7 +51,13 @@ def api(method, path, body=None, tries=6):
         except urllib.error.HTTPError as e:
             if e.code < 500 or i == tries - 1:
                 raise SystemExit(f"{method} {path}: HTTP {e.code}: {e.read()[:300].decode(errors='replace')}")
-            time.sleep(20 * (i + 1))
+            print(f"{method} {path}: HTTP {e.code}, retrying", file=sys.stderr)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            # HTTPError is a URLError too, but it is handled above.
+            if i == tries - 1:
+                raise SystemExit(f"{method} {path}: {getattr(e, 'reason', e)}")
+            print(f"{method} {path}: {getattr(e, 'reason', e)}, retrying", file=sys.stderr)
+        time.sleep(20 * (i + 1))
 
 
 def render_markdown(text, repo):
@@ -94,7 +103,7 @@ def main():
 
     links = "".join(f'<li><a href="{dl}/{f.format(tag=tag)}">{label}</a></li>' for label, f in ASSETS)
     content = f"""<!-- wp:paragraph -->
-<p><strong>rustwin {version}</strong> is out. rustwin is a fast, free and open-source replacement for the Windows shell, written in Rust: a Windows 7–style start menu, Explorer, Task Manager and Disk Usage analyser. On macOS the same apps work as a quick launcher, a second file manager, a process viewer and a disk space map.</p>
+<p><strong>rustwin {version}</strong> is out. rustwin is a fast, free and open-source replacement for the Windows shell, written in Rust: a Windows 7–style start menu and taskbar, Explorer, Task Manager and Disk Usage analyser. On macOS the same apps work as a quick launcher, a dock that shows minimized windows, a second file manager, a process viewer and a disk space map.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading -->

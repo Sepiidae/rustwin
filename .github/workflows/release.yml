@@ -178,7 +178,7 @@ jobs:
           cp README.md LICENSE docs/manual.md "$dir/"
           cp -R docs/screenshots "$dir/"
           ditto -c -k --norsrc --keepParent "$dir" "$dir.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: |
@@ -197,7 +197,7 @@ jobs:
         with:
           ref: ${{ needs.tag.outputs.tag }}
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -236,4 +236,4 @@ jobs:
           fi
           # A website problem shouldn't fail the release: warn instead.
           python3 packaging/wordpress/announce.py "${{ needs.tag.outputs.tag }}" notes.md \
-            || echo "::warning::the website announcement failed; post it with packaging/wordpress/announce.py"
+            || echo "::warning::the website announcement failed; run the Announce release workflow for this tag"
